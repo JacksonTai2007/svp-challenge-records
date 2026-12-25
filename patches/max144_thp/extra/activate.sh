@@ -1,0 +1,10 @@
+export SVP_STACK="/opt/svp_stack"
+export PATH="${SVP_STACK}/venv/bin:${SVP_STACK}/local/bin:/usr/local/cuda/bin:${PATH}"
+export LD_LIBRARY_PATH="${SVP_STACK}/local/lib:${SVP_STACK}/g6k-gpu/kernel:/usr/local/cuda/lib64:${LD_LIBRARY_PATH:-}"
+export FPLLL_DEFAULT_STRATEGY_PATH="${SVP_STACK}/local/share/fplll/strategies"
+export FPLLL_DEFAULT_STRATEGY="${SVP_STACK}/local/share/fplll/strategies/default.json"
+export PYTHONPATH="${SVP_STACK}/g6k-gpu:${PYTHONPATH:-}"
+export OMP_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+export NUMEXPR_NUM_THREADS=1

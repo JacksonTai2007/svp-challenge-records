@@ -1,0 +1,11 @@
+Host Node-06
+  HostName 127.0.0.1
+  Port 2222
+  User root
+  IdentityFile cluster/keys/id_ed25519
+  ProxyCommand cluster/bin/wstunnel client -P <SECRET> -L stdio://127.0.0.1:2222 wss://<subdomain>.trycloudflare.com
+  ServerAliveInterval 20
+  ServerAliveCountMax 6
+  ConnectTimeout 20
+  StrictHostKeyChecking no
+  UserKnownHostsFile /dev/null

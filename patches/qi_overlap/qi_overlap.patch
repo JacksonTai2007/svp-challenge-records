@@ -1,0 +1,284 @@
+diff --git a/kernel/gpu_sieve.cpp b/kernel/gpu_sieve.cpp
+index 86d60ca..8a9c1fa 100644
+--- a/kernel/gpu_sieve.cpp
++++ b/kernel/gpu_sieve.cpp
+@@ -3,6 +3,7 @@
+ #include "../cuda/GPUStreamGeneral.h"
+ #include <immintrin.h>
+ #include <string.h>
++#include <cstdlib>
+ 
+ 
+ size_t automaxbuckets(size_t max_nr_buckets, size_t dbsize)
+@@ -332,9 +333,12 @@ void Siever::gpu_bucketing( const size_t A, size_t chunk_size, const std::vector
+ 
+ // -------------------------------- PROCESSING ------------------------------------ //
+ 
+-void Siever::gpu_processing_task( const size_t t_id, const size_t threads, const float lenbound, const std::vector<triple_bucket> &buckets, queues &t_queue, size_t max_results ) {
++void Siever::gpu_processing_task( const size_t t_id, const size_t threads, const float lenbound, const std::vector<triple_bucket> &buckets, queues &t_queue, size_t max_results, GpuInsertState *ins ) {
+     const size_t nr_buckets = buckets.size();
+     const size_t streams = std::min( gpu_general[0].size(), nr_buckets/threads + (t_id < (nr_buckets%threads )));
++    // Overlapped Qi: the other P threads insert/erase uids concurrently (gpu_insert_queue_overlapped),
++    // so the duplicate pre-filter must take the sub-table lock (phmap::flat_hash_set may rehash on insert).
++    const bool locked_check = (ins != nullptr);
+ 
+     for( size_t i = 0; i < streams; i++ ) {
+         gpu_general[t_id][i]->bind(db, cdb);
+@@ -356,7 +360,7 @@ void Siever::gpu_processing_task( const size_t t_id, const size_t threads, const
+         for (size_t i = queue_pairs; i < t_queue.sieve_pairs.size(); ++i)
+         {
+             UidType new_uid = compute_uid<2>( t_queue.sieve_pairs[i] );
+-            if(! uid_hash_table.check_uid_unsafe(new_uid) )
++            if(! (locked_check ? uid_hash_table.check_uid(new_uid) : uid_hash_table.check_uid_unsafe(new_uid)) )
+                 continue;
+             std::swap(t_queue.sieve_pairs[i], t_queue.sieve_pairs.back());
+             t_queue.sieve_pairs.pop_back();
+@@ -365,7 +369,7 @@ void Siever::gpu_processing_task( const size_t t_id, const size_t threads, const
+         for (size_t i = queue_triples; i < t_queue.sieve_triples.size(); ++i)
+         {
+             UidType new_uid = compute_uid<3>( t_queue.sieve_triples[i] );
+-            if(! uid_hash_table.check_uid_unsafe(new_uid) )
++            if(! (locked_check ? uid_hash_table.check_uid(new_uid) : uid_hash_table.check_uid_unsafe(new_uid)) )
+                 continue;
+             std::swap(t_queue.sieve_triples[i], t_queue.sieve_triples.back());
+             t_queue.sieve_triples.pop_back();
+@@ -374,7 +378,15 @@ void Siever::gpu_processing_task( const size_t t_id, const size_t threads, const
+ 
+         if (params.otf_lift)
+             gpu_sieve_lift( t_queue );
+-        if (t_queue.sieve_pairs.size() + t_queue.sieve_triples.size() > max_results)
++        // Overlapped Qi: materialize + commit this bucket's candidates now, while the GPU works on the
++        // other streams' buckets. The queue is drained, so the "collected candidates" stop criterion
++        // of the legacy path has to count the drained entries as well.
++        size_t collected = t_queue.sieve_pairs.size() + t_queue.sieve_triples.size();
++        if (ins != nullptr) {
++            gpu_insert_queue_overlapped( t_id, threads, t_queue, *ins );
++            collected = ins->consumed_pairs + ins->consumed_triples + t_queue.sieve_pairs.size() + t_queue.sieve_triples.size();
++        }
++        if (collected > max_results)
+             break;
+     }
+ 
+@@ -384,13 +396,15 @@ void Siever::gpu_processing_task( const size_t t_id, const size_t threads, const
+     }
+     if (params.otf_lift)
+ 	gpu_sieve_lift( t_queue ); 
++    if (ins != nullptr)
++        gpu_insert_queue_overlapped( t_id, threads, t_queue, *ins );
+ }
+ 
+-void Siever::gpu_processing( const size_t threads, const float lenbound, const std::vector<triple_bucket> &buckets, std::vector<queues> &t_queue, size_t max_results) 
++void Siever::gpu_processing( const size_t threads, const float lenbound, const std::vector<triple_bucket> &buckets, std::vector<queues> &t_queue, size_t max_results, std::vector<GpuInsertState> *ins ) 
+ {
+-    threadpool.run([this, lenbound, &buckets, &t_queue, max_results](int t_id, int threads)
++    threadpool.run([this, lenbound, &buckets, &t_queue, max_results, ins](int t_id, int threads)
+         {
+-            gpu_processing_task( t_id, threads, lenbound, buckets, t_queue[t_id], max_results / threads);
++            gpu_processing_task( t_id, threads, lenbound, buckets, t_queue[t_id], max_results / threads, (ins != nullptr) ? &((*ins)[t_id]) : nullptr );
+         }, threads);
+ }
+ 
+@@ -629,6 +643,11 @@ void Siever::gpu_sieve_replace( const size_t t_id, const size_t threads, std::de
+         transaction_db.pop_front();
+     }
+     min_i_index = size_t(i_index);    
++    // Leftovers only exist when this thread ran out of cdb slots (i_index < threads). Their uids were
++    // reserved in gpu_sieve_delayed_replace and have to be released again, otherwise the hash table
++    // would keep uids that are not in db (invariant (e) in siever.h).
++    for (auto const& e : transaction_db)
++        uid_hash_table.erase_uid(e.uid);
+     transaction_db.clear();
+ }
+ 
+@@ -666,6 +685,83 @@ void Siever::gpu_insert_queue( const size_t threads, std::vector<queues> &t_queu
+     status_data.plain_data.sorted_until = *min_element(min_i_index.begin(), min_i_index.end());
+ }
+ 
++// ------------------------------ QUEUE INSERT (overlapped) ---------------- //
++//
++// Legacy flow per iteration:  B (GPU) -> P (GPU) -> Qi (CPU only, GPU idle) -> sort
++// Overlapped flow:            B (GPU) -> P (GPU) with Qi interleaved per bucket -> sort
++//
++// Every P worker thread owns the cdb tail slots { cdb.size()-1-t_id - k*threads : k >= 0 }, exactly
++// as in gpu_insert_queue(). Right after it has received the results of one bucket from its stream
++// (the GPU is busy with the buckets of the other streams at that time) it materializes the candidates
++// (compute_x, insert_uid, exact length, otf-lift) in batches of GPU_QI_BATCH and commits them into its
++// own slots with gpu_sieve_replace(). Invariants this relies on:
++//  (1) cdb is sorted and keeps its size during the whole P phase, and nothing reads cdb during P
++//      (P gathers db through bucket.indices, which are db indices). Writing cdb[slot].len and
++//      cdb[slot].bucket_center_count of own slots is therefore race free; cdb[slot].i never changes.
++//  (2) db[cdb[slot].i] is written by the slot owner only. Other threads may read such an entry
++//      concurrently (send_X_range gathers, compute_uid, compute_x, gpu_sieve_lift). A torn read is still
++//      an integer vector, i.e. a lattice vector. Every candidate is rebuilt from the x's it reads and
++//      gets its exact length (recompute_data_for_entry) and uid (uid_hash_table.compute_uid) from that
++//      same x before it is compared against cdb[slot].len; lift_and_replace_best_lift recomputes the
++//      precise length before it records a lift. A torn read can therefore only waste work.
++//  (3) All uid hash table accesses during P are locked (check_uid / insert_uid / erase_uid), because
++//      phmap::flat_hash_set may rehash on insert.
++//  (4) status_data.plain_data.sorted_until = min over threads of min_i_index is set after the
++//      threadpool join (happens-before through thread_pool::_threads_busy), parallel_sort_cdb() runs
++//      afterwards, exactly as in the legacy flow.
++
++static constexpr size_t GPU_QI_BATCH = 4096;    // same batch size as the legacy gpu_insert_queue()
++
++// Opt-in: G6K_QI_OVERLAP=1 (any non-zero integer) selects the overlapped path, unset / 0 / non-numeric
++// keeps the legacy serial Qi path. The default stays legacy until the A/B and the known-answer test of
++// the overlapped path have passed on the node; no rebuild is needed to switch.
++static bool gpu_qi_overlap_enabled() {
++    static const bool enabled = []() {
++        const char* s = std::getenv("G6K_QI_OVERLAP");
++        return (s != nullptr) && (std::atoi(s) != 0);
++    }();
++    return enabled;
++}
++
++void Siever::gpu_insert_queue_overlapped( const size_t t_id, const size_t threads, queues &queue, GpuInsertState &ins ) {
++    while( !queue.sieve_pairs.empty() || !queue.sieve_triples.empty() ) {
++        if( ins.inserted >= ins.insert_cap ) {
++            // this thread reached its share of max_peak_results: drop the rest (the legacy path does the same)
++            ins.consumed_pairs += queue.sieve_pairs.size();
++            ins.consumed_triples += queue.sieve_triples.size();
++            queue.sieve_pairs.clear();
++            queue.sieve_triples.clear();
++            return;
++        }
++        const size_t pairs_before = queue.sieve_pairs.size();
++        const size_t triples_before = queue.sieve_triples.size();
++        gpu_sieve_queue_to_entry( queue, ins.transaction_db, GPU_QI_BATCH );
++        ins.consumed_pairs += pairs_before - queue.sieve_pairs.size();
++        ins.consumed_triples += triples_before - queue.sieve_triples.size();
++        ins.materialized += ins.transaction_db.size();
++        if( ins.transaction_db.empty() )
++            continue;
++        gpu_sieve_replace( t_id, threads, ins.transaction_db, ins.min_i_index );
++        ins.inserted = ( (cdb.size() - 1 - t_id) - ins.min_i_index ) / threads;
++    }
++}
++
++void Siever::gpu_insert_queue_finalize( const size_t threads, std::vector<queues> &t_queue, std::vector<GpuInsertState> &ins ) {
++    gpu_stats_nonduplicates = 0;
++    gpu_stats_inserted = 0;
++    size_t sorted_until = cdb.size();
++    for( size_t t_id = 0; t_id < threads; t_id++ ) {
++        // the queues were drained inside gpu_processing_task, nothing may be pending here
++        assert( ins[t_id].transaction_db.empty() );
++        t_queue[t_id].sieve_pairs.clear();
++        t_queue[t_id].sieve_triples.clear();
++        gpu_stats_nonduplicates += ins[t_id].materialized;
++        gpu_stats_inserted += ins[t_id].inserted;
++        sorted_until = std::min( sorted_until, ins[t_id].min_i_index );
++    }
++    status_data.plain_data.sorted_until = sorted_until;
++}
++
+ // ------------------------------ GPU management ------------------------ //
+ void Siever::gpu_general_smartInit() {
+    
+@@ -759,6 +855,7 @@ void Siever::gpu_sieve() {
+     size_t threads = params.threads;
+     const size_t multi_bucket = params.multi_bucket;
+     const size_t max_nr_buckets = automaxbuckets(params.max_nr_buckets, db.size());
++    const bool qi_overlap = gpu_qi_overlap_enabled();
+     double lenbound_ratio = params.lenbound_ratio;
+     size_t A = size_t(0.5 * db.size());
+     A -= (A%256);
+@@ -965,9 +1062,20 @@ void Siever::gpu_sieve() {
+         }        
+ 
+         // ---------------- process buckets -------- //
++        // qi_overlap: the queue insertion (Qi) is done by the P worker threads right after they have
++        // received the results of each bucket, hidden behind the GPU work of the other streams
++        // (gpu_insert_queue_overlapped). The Qi step below then only aggregates the statistics.
+         auto start_processing = std::chrono::steady_clock::now();
+         std::vector<queues> t_queue(threads);
+-        gpu_processing( threads, lenbound, buckets, t_queue, 3 * max_peak_results);
++        std::vector<GpuInsertState> ins_state;
++        if( qi_overlap ) {
++            ins_state.resize(threads);
++            for( size_t t_id = 0; t_id < threads; t_id++ ) {
++                ins_state[t_id].min_i_index = cdb.size() - 1 - t_id;
++                ins_state[t_id].insert_cap = max_peak_results / threads;
++            }
++        }
++        gpu_processing( threads, lenbound, buckets, t_queue, 3 * max_peak_results, qi_overlap ? &ins_state : nullptr );
+         time_processing.push_back(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start_processing).count());
+ 
+         // count results
+@@ -978,6 +1086,10 @@ void Siever::gpu_sieve() {
+             for( size_t i = 0; i < threads; i++ ) {
+                 results_pairs += t_queue[i].sieve_pairs.size(); 
+                 results_triples += t_queue[i].sieve_triples.size();
++                if( qi_overlap ) {
++                    results_pairs += ins_state[i].consumed_pairs;
++                    results_triples += ins_state[i].consumed_triples;
++                }
+                 results_pairs_lifts += t_queue[i].lift_pairs.size() + t_queue[i].lifted_pairs;
+             } 
+             hist_queue_pairs_size.push_back(results_pairs);
+@@ -1073,7 +1185,10 @@ void Siever::gpu_sieve() {
+ 
+         // --------------- insert in db ------------ //
+         auto start_queue = std::chrono::steady_clock::now();
+-        gpu_insert_queue( threads, t_queue, max_peak_results );
++        if( qi_overlap )
++            gpu_insert_queue_finalize( threads, t_queue, ins_state );
++        else
++            gpu_insert_queue( threads, t_queue, max_peak_results );
+         hist_nonduplicates.push_back( gpu_stats_nonduplicates );
+         last_nr_results = gpu_stats_inserted;
+         hist_inserted.push_back( gpu_stats_inserted );
+@@ -1095,7 +1210,7 @@ void Siever::gpu_sieve() {
+         // --------------- performance overview ---- //
+         if( n >= 80 ) {
+             if( it == 0 )
+-                std::cerr << std::endl;
++                std::cerr << std::endl << "gpu_sieve: Qi overlap " << (qi_overlap ? "ON (G6K_QI_OVERLAP=1)" : "OFF (legacy path; set G6K_QI_OVERLAP=1 to enable)") << std::endl;
+             // header
+             if( it % 15 == 0 ) {
+                 std::cerr << "n   It  #B     Bsize  Bvar   A/S      lenbound s.i.len  #Ql      #Q2      #Q3      #nondup  #replaced| L       B       P       Qi      T       Psflops" << std::endl;
+diff --git a/kernel/siever.h b/kernel/siever.h
+index 7af19ff..eae2a5f 100644
+--- a/kernel/siever.h
++++ b/kernel/siever.h
+@@ -13,6 +13,7 @@
+ #include <type_traits>
+ #include <cstdint>
+ #include <mutex>
++#include <deque>
+ #include <cstring>
+ #include <limits>
+ #include <parallel_hashmap/phmap.h>
+@@ -1247,8 +1248,22 @@ private:
+     void gpu_bucketing_process_task( const size_t A, const size_t t_id, const size_t threads, const size_t chunk_size, const size_t vecs_per_local_part, std::vector<triple_bucket> &t_buckets);
+     void gpu_bucketing_gather_task( const size_t A, const size_t nr_buckets, const size_t b_start, const size_t local_i_start, const size_t local_i_end, const std::vector<indextype> &all_bucket_indices, const std::vector<iptype> &all_bucket_ips, std::vector<triple_bucket> &t_buckets );
+     void gpu_bucketing( const size_t A, const size_t chunk_size, const std::vector<size_t>& b_idxs, const size_t threads, std::vector<triple_bucket> &buckets, std::vector<indextype> &all_bucket_indices, std::vector<iptype> &all_bucket_ips );
+-    void gpu_processing_task( const size_t t_id, const size_t threads, const float lenbound, const std::vector<triple_bucket> &buckets, queues &t_queue, size_t max_results );
+-    void gpu_processing( const size_t threads, const float lenbound, const std::vector<triple_bucket> &buckets, std::vector<queues> &t_queue, size_t max_results);
++    // Per-thread state of the overlapped queue insertion ("Qi folded into P", see gpu_sieve.cpp,
++    // section "QUEUE INSERT (overlapped)"). The P worker thread that receives the GPU results of a
++    // bucket immediately materializes the candidates (compute_x / insert_uid / exact length / otf-lift)
++    // and commits them into its own residue class of cdb tail slots { cdb.size()-1-t_id - k*threads },
++    // while the GPU keeps working on the buckets of the other streams.
++    struct GpuInsertState {
++        std::deque<Entry> transaction_db;   // materialized, not yet committed candidates (<= GPU_QI_BATCH entries)
++        size_t min_i_index = 0;             // next cdb tail slot this thread may overwrite (own residue class)
++        size_t insert_cap = 0;              // max number of commits for this thread (= max_peak_results / threads)
++        size_t inserted = 0;                // committed vectors (== ((cdb.size()-1-t_id) - min_i_index) / threads)
++        size_t materialized = 0;            // candidates that passed insert_uid (non-duplicates), committed or not
++        size_t consumed_pairs = 0;          // pair candidates taken out of the queue (materialized or dropped)
++        size_t consumed_triples = 0;        // triple candidates taken out of the queue (materialized or dropped)
++    };
++    void gpu_processing_task( const size_t t_id, const size_t threads, const float lenbound, const std::vector<triple_bucket> &buckets, queues &t_queue, size_t max_results, GpuInsertState *ins = nullptr );
++    void gpu_processing( const size_t threads, const float lenbound, const std::vector<triple_bucket> &buckets, std::vector<queues> &t_queue, size_t max_results, std::vector<GpuInsertState> *ins = nullptr );
+     template<size_t tuple_size> inline UidType compute_uid( const Qtuple<tuple_size> &q );
+     template<size_t tuple_size> inline std::array<ZT,MAX_SIEVING_DIM> compute_x( const Qtuple<tuple_size> &q);
+     void gpu_sieve_lift( queues &queue);
+@@ -1258,6 +1273,8 @@ private:
+     bool gpu_sieve_replace_in_db(size_t cdb_index, const Entry &e);
+     void gpu_sieve_replace( const size_t t_id, const size_t threads, std::deque<Entry> &transaction_db, size_t &min_i_index );
+     void gpu_insert_queue( const size_t threads, std::vector<queues> &t_queue, size_t max_results );
++    void gpu_insert_queue_overlapped( const size_t t_id, const size_t threads, queues &queue, GpuInsertState &ins );
++    void gpu_insert_queue_finalize( const size_t threads, std::vector<queues> &t_queue, std::vector<GpuInsertState> &ins );
+     void gpu_recompute_task( const size_t A, const size_t t_id, const size_t threads, const size_t chunk_size);
+     void gpu_recompute( const size_t A, const size_t threads );
+     void gpu_extend_task( const size_t A, const size_t extend_left, const size_t t_id, const size_t threads, const size_t chunk_size);

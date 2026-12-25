@@ -1,0 +1,12 @@
+RECONNECT PLAN 2026-12-23 (Node-06 wall ~14:49Z / 22:49 Beijing; Node-01 A100-80 wall ~06:15Z 12-24 / 14:15 Beijing)
+Pre-wall pull DONE 14:01Z -> state/checkpoints/wall_20261223/Node-06/ (campaign_a/b/main.log, cand_a/b.jsonl, fable_chain.log, qi/, status json)
+Seeds already scanned before the wall (do NOT reuse these ranges): 126 511323..514980 | 127 610269..614969 | 129 520423..525277 | 133 622277..624344
+1. User: Colab Reconnect (never Delete runtime) -> paste the Node-06 one-liner from state/reconnect_cmds_20261221.txt (no leading '!') in the Colab terminal -> post the SVP_TUNNEL|Node-06|... line.
+2. Local (Bash tool):  python -X utf8 -c "import cluster.bootstrap_colab_node as b; b.register_tokens(open('tok.txt').read(), verify=False)"
+   wait ~40 s for tunnel propagation, then: python -X utf8 -c "import cluster.bootstrap_colab_node as b; b.deploy_node_stack('Node-06')"
+   (A100/L4 sm_8x: prebuilt sm_80 stack ok. G4/RTX PRO 6000 sm_120: bash cluster/fable_g4_deploy.sh Node-06 first.)
+3. scp -F cluster/ssh_config cluster/fable_harvest_launch_v3.sh Node-06:/opt/svp_work/ ; ssh -F cluster/ssh_config Node-06 'bash /opt/svp_work/fable_harvest_launch_v3.sh Node-06'
+   -> slot a 126@109 -> 129@113 (seeds 530000+), slot b 127@111 -> 130@113 -> 133@116 (seeds 630000+); flags 122/124/125/132/134/135/136/141/145.
+   If the new card is 80 GB-class (167 GiB RAM): consider TB="133:2852:116,130:2812:113,127:2790:111" (deeper dims first) or a 151/153 direct pump via fable_chain_151_v2.sh.
+4. Verify after 2 min: ssh Node-06 'tail -n 3 /opt/svp_work/a/campaign.log /opt/svp_work/b/campaign.log; nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader'
+5. Daemon (pid 46108) picks the node up automatically on the next heartbeat; check state/daemon_latest.json shows Node-06 ONLINE.

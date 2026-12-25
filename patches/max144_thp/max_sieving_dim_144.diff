@@ -1,0 +1,69 @@
+diff --git a/g6k/siever.pyx b/g6k/siever.pyx
+index c816828..e1b43ad 100644
+--- a/g6k/siever.pyx
++++ b/g6k/siever.pyx
+@@ -385,6 +385,27 @@ cdef class Siever(object):
+         """
+         return self._core.db_size()
+ 
++    def shortest_x(self, int K):
++        cdef size_t k, m = min(<size_t>max(0, K), self._core.cdb.size())
++        cdef unsigned int j, n = self._core.n
++        cdef Entry *e
++        out = []
++        for k in range(m):
++            e = &self._core.db[self._core.cdb[k].i]
++            out.append([int(e.x[j]) for j in range(n)])
++        return out
++
++    def shortest_x_np(self, int K):
++        cdef size_t k, m = min(<size_t>max(0, K), self._core.cdb.size())
++        cdef unsigned int j, n = self._core.n
++        cdef np.ndarray[np.int64_t, ndim=2] arr = zeros((m, n), dtype=int64)
++        cdef Entry *e
++        for k in range(m):
++            e = &self._core.db[self._core.cdb[k].i]
++            for j in range(n):
++                arr[k, j] = e.x[j]
++        return arr
++
+     def itervalues(self):
+         """
+         Iterate over all entries in the database (in the order determined by the compressed database).
+
+
+diff --git a/kernel/control.cpp b/kernel/control.cpp
+index aa9925f..63c2e15 100644
+--- a/kernel/control.cpp
++++ b/kernel/control.cpp
+@@ -5,6 +5,18 @@
+ #include "parallel_algorithms.hpp"
+ namespace pa = parallel_algorithms;
+ 
++#ifdef __linux__
++#include <cstdint>
++#include <sys/mman.h>
++static inline void thp_madvise_range(void *ptr, size_t bytes) noexcept
++{
++    if (!ptr || bytes <= (2UL << 20)) return;
++    uintptr_t p = reinterpret_cast<uintptr_t>(ptr);
++    uintptr_t aligned = p & ~static_cast<uintptr_t>(0xfffUL);
++    madvise(reinterpret_cast<void *>(aligned), (p + bytes) - aligned, MADV_HUGEPAGE);
++}
++#endif
++
+ // reserves size for db and cdb. If called with a larger size than the current capacities, does nothing
+ void Siever::reserve(size_t const reserved_db_size)
+ {
+@@ -12,6 +24,11 @@ void Siever::reserve(size_t const reserved_db_size)
+     db.reserve(reserved_db_size);
+     cdb.reserve(reserved_db_size);
+     cdb_tmp_copy.reserve(reserved_db_size);
++#ifdef __linux__
++    thp_madvise_range(db.data(), db.capacity() * sizeof(Entry));
++    thp_madvise_range(cdb.data(), cdb.capacity() * sizeof(CompressedEntry));
++    thp_madvise_range(cdb_tmp_copy.data(), cdb_tmp_copy.capacity() * sizeof(CompressedEntry));
++#endif
+ }
+ 
+ // switches the current sieve_status to the new one and updates internal data accordingly.

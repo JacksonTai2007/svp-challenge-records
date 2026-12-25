@@ -1,0 +1,37 @@
+================================================================================
+SVP CHALLENGE HALL OF FAME — VERIFIED RECORD-BREAKING SUBMISSION ARCHIVE
+================================================================================
+Audit Status         : PASSED (tools/verify_vector.py exit code 0, exact Q/Z proof)
+Verified Timestamp   : 2026-12-24T19:50:42.978285+00:00
+Leaderboard Checked  : https://www.latticechallenge.org/svp-challenge/halloffame.php
+Submission Endpoint  : https://www.latticechallenge.org/svp-challenge/submission.php
+
+--------------------------------------------------------------------------------
+1. OFFICIAL SUBMISSION FORM FIELDS (Direct Copy-Paste)
+--------------------------------------------------------------------------------
+Dimension            : 130
+Random Seed          : 743945
+Name of Participant  : Jackson Tai
+Contact Email        : <contact-email-redacted>
+Algorithm Checkboxes : [x] sieving   [x] BKZ
+
+Optional Notes       :
+https://github.com/JacksonTai2007
+Platform: NVIDIA A100-SXM4-80GB (CUDA 13.0, Driver 580.82.07, 6C/12T Intel Xeon @ 2.20GHz).
+Algorithm: WvanWoerden/G6K-GPU-Tensor (sm_80 FP16 WMMA Tensor Core Triple-Sieve + Dual-Hash Lifting, custom progressive Pump-and-Jump & Geometric Lucky Seed selection, max sieving dimension 111).
+Runtime: 1860.1 seconds (31.00 minutes) on Node-01.
+Previous Record: 2812 (seed=52, AF=0.97515).
+New Euclidean Norm: 2798 (exact=2797.651336389151, ||v||_2^2=7826853).
+
+Vector (copy single line below into 'Vector' input box):
+[-389 121 -108 134 -1 303 458 581 -249 -430 -287 -108 -167 -74 -12 51 -21 -309 11 114 416 109 90 197 95 -244 6 127 266 -224 169 -379 204 283 -298 -294 -46 10 296 -15 -384 -411 6 -137 -205 220 -485 -182 -175 -87 -82 249 -208 81 253 -9 396 511 71 -391 -96 281 60 161 -59 213 392 -34 -70 316 58 -97 300 -149 -245 244 16 -173 332 -51 326 161 -232 -135 -157 137 79 -143 -213 -213 158 247 -384 -777 144 356 -138 -54 304 168 76 73 -449 -445 344 -194 39 -221 -34 -22 249 463 -135 -106 160 210 -91 197 5 -188 -337 423 -236 136 -160 288 32 -6 200 346]
+
+--------------------------------------------------------------------------------
+2. MATHEMATICAL AUDIT SUMMARY (Read-Only tools/verify_vector.py)
+--------------------------------------------------------------------------------
+Squared Norm (Z)     : 7826853
+Exact Euclidean Norm : 2797.651336389151
+Safety Bound         : < 2811.5 (Previous HoF Record: 2812)
+Improvement          : -14.348664
+Integer Basis Proof  : x * B == v over Z^130 verified (nonzero_x=130, max|x|=777)
+================================================================================

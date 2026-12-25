@@ -1,0 +1,36 @@
+fetched 2026-12-22T04:51Z from halloffame.php (ranks 40-56)
+
+#40 dim 164 norm 3335 seed 0 AF 1.03532 | 2026-10-6 | Qizhen Jia, Chang Liu, Keqin Liu | Sieving,BKZ
+   NOTES: Platform: 2 x Intel Xeon Gold 6530, 512 GB RAM, and 4 x NVIDIA GeForce RTX 4090.
+#41 dim 164 norm 3346 seed 1 AF 1.03670 | 2026-10-6 | Kotaro Matsuoka | Sieving,BKZ
+   NOTES: https://github.com/virtualsecureplatform/BGJ-Sieve-GPU</br>Preprocessed by PotLLL (heuristic, MPFR 256-bit; runtime not separately recorded)</br>Simulator-guided progressive pump-and-jump BKZ with BGJ sieving</br>Maximum sieve-dimension schedule and summed pump runtimes:</br>60: 5m 37s</br>80: 8m 11s</br>100: 25m 17s</br>112: 48m 46s</br>120: 2h 44m 54s</br>128: 5h 39m 07s</br>138: 23h 17m 12s</br>143: 30h 38m 25s (first pump only; target reached)</br>One complete tour per stage through dimension 138</br>Jump: 9; dimensions-for-free: 26 through dimension 138, then 21 at dimension 143</br>Dual hashing disabled</br>Runtimes exclude failed attempts, compilation, and scheduler overhead</br>NVIDIA A100 80GB x4</br>512GB RAM</br>HBM write-back pool cache enabled
+#42 dim 163 norm 3333 seed 0 AF 1.03698 | 2026-03-15 | Renya Hashimoto, Yuntao Wang, Junji Shikata | Sieving,BKZ
+   NOTES: AMD EPYC 7643 x 2, NVIDIA A100 80GB PCIe x 6, Proposed method (Asynchronous Hybrid BKZ) reduction + repeated G6K Pump until the shortest vector is found, max sieving dim 131), wall time 14.84 hours, CPU time 227.47 hours, GPU time 14.81 hours, Peak memory cost 594.92 GiB.
+#43 dim 162 norm 3302 seed 67 AF 1.03162 | 2026-12-21 | Youbin He | Sieving,BKZ
+   NOTES: G6K-GPU-Tensor (BGJ1 + Dual-Hash workout, f=30), ~11.7 hours on 1x NVIDIA RTX PRO 6000 Blackwell (96 GB) + 48 CPU cores, Youbin He at The Hong Kong Polytechnic University
+#44 dim 162 norm 3325 seed 0 AF 1.03751 | 2024-05-4 | Ziyu Zhao, Jintai Ding, Bo-Yin Yang | Sieving
+   NOTES: algorithm: bgj3-epi8 & lsf-dualhash, machine: dual Intel Xeon Gold 8336C server with 0.25TB of RAM, no GPU, walltime: 3.3 days, equivalent to 211 core days (MSD = 136).
+#45 dim 162 norm 3348 seed 0 AF 1.04465 | 2022-10-8 | Kenji Kashiwabara | Sieving
+   NOTES: Algorithm based on G6K using multi-processes. about one month on Oakbridge (4 Node * 56 Code) at the University of Tokyo.
+#46 dim 161 norm 3304 seed 32 AF 1.03512 | 2026-12-20 | Dong Xiaole | Sieving,BKZ
+   NOTES: Colab G4 (RTX PRO 6000 Blackwell sm_120, 96GB VRAM, 48-core EPYC 9B45); ~6.56h total wall time; BKZ-50 prereduction + G6K-GPU-Tensor NOYR=1 BGJ1/3-sieve/dual-hash workout (d_sieve=128, dh_dim=28, dh_vecs=32, dh_d4f=33, PTX mma.sync sm_120)
+#47 dim 161 norm 3344 seed 0 AF 1.04345 | 2024-05-4 | Ziyu Zhao, Jintai Ding, Bo-Yin Yang | Sieving
+   NOTES: algorithm: bgj3-epi8 & lsf-dualhash, machine: dual Intel Xeon Gold 8336C server with 0.25TB of RAM, no GPU, walltime: 4.2 days, equivalent to 266 core days (MSD = 130).
+#48 dim 160 norm 3232 seed 2 AF 1.01350 | 2026-08-21 | Kotaro Matsuoka | Sieving,BKZ
+   NOTES: https://github.com/virtualsecureplatform/BGJ-Sieve-GPU</br>Preprocessed by PotLLL (heuristic, MPFR 256-bit) and pruned BKZ-70 (8 loops)</br>Preprocessing time: 1h 16m 53s</br>Sieving time: 3h 22m 57s</br>Found at CSD142</br>AMD EPYC 7513 x2</br>NVIDIA A100 80GB SXM x4</br>512GB RAM
+#49 dim 160 norm 3288 seed 0 AF 1.03154 | 2022-09-18 | Kenji Kashiwabara | Sieving
+   NOTES: Multi-Process parallelized program based on G6K. 2 months on Oakbridge-CX(4 Node * 56 Core) operated by University of Tokyo.
+#50 dim 159 norm 3242 seed 202612101 AF 1.02211 | 2026-12-21 | Pingzhi Li | Sieving,BKZ
+   NOTES: (none)
+#51 dim 159 norm 3296 seed 2 AF 1.03813 | 2026-12-19 | Jingzhou Xu | Sieving,BKZ
+   NOTES: Max Solver: BGJ-Sieve-AMX (https://github.com/zhaoziyu0008/BGJ-Sieve-AMX, AMX-INT8 + AVX-512) Instance: dim=159, seed=2, exact norm=3296.101788 (norm_sq=10864287, 1.038137 GH) Preprocessing: fplll LLL, pruned BKZ-70 (8 loops), progressive pump-and-jump BKZ-134 (1 tour) Sieving: CSD 60-132 in 4h 47m (found at CSD 132, 488.2M vectors, zero disk spill) Hardware: 2 x Intel Xeon Gold 6530 (64 cores / 112 threads, AMX-INT8), 1008 GB RAM
+#52 dim 159 norm 3317 seed 0 AF 1.04556 | 2026-12-11 | Kotaro Matsuoka | Sieving,BKZ
+   NOTES: https://github.com/virtualsecureplatform/BGJ-Sieve-GPU/tree/perf/h200-2gpu Preprocessed by fplll LLL, pruned BKZ-60 (8 loops), and 1-tour GPU pump-and-jump BKZ-124 (BSD 100, D4F 24, jump 4, dual hashing disabled) Preprocessing times: LLL: 12s BKZ-60: 2m 08s GPU BKZ-124: 28m 04s Sieving times (BGJ1/BGJ2, MLD 120): CSD 60-136: 1h 39m 31s CSD 136-137 (resumed from CSD136 pool): 36m 09s Total active runtime: 2h 46m 05s Found at CSD137 (3335.60 at CSD136) Zero runtime disk spill (GPU-native NVLink P2P BWC and HBM write-back pool cache enabled) Peak GPU power (2s nvidia-smi sampling): 484.4W single GPU, 963.6W combined AMD EPYC 9355 x2 NVIDIA H200 NVL 141GB x2 256GB RAM This is a byproduct of a high-load test for our lab’s new server.
+#53 dim 159 norm 3321 seed 0 AF 1.04681 | 2025-05-21 | Jianhua Hou, Haodong Jiang, Hong Wang | Sieving
+   NOTES: This vector is obtained by using sieving functions in G6K-GPU. machine:Intel Xeon Platinum 8180 @ 2.50Hz(28 cores/56 threads) with 1.4TB of RAM, GPU:3 x NVIDIA 4090 The actual maximum sieving dimension is 128.
+#54 dim 159 norm 3327 seed 0 AF 1.04875 | 2024-09-29 | Jianhua Hou, Haodong Jiang, Hong Wang | Sieving
+   NOTES: This vector is obtained by using sieving functions in G6K(not GPU version). machine:Intel Xeon Platinum 8180 @ 2.50Hz(28 cores/56 threads) with 256GB of RAM, no GPU The actual maximum sieving dimension is 125.It took 12 days to finish this computation.
+#55 dim 158 norm 3130 seed 0 AF 0.98861 | 2022-07-6 | Kenji Kashiwabara | Sieving
+   NOTES: Parallelized program based on G6K 4 months on Oakbridge-CX (4 Node * 56 core) at the University of Tokyo
+#56 dim 158 norm 3240 seed 0 AF 1.02311 | 2021-01-22 | Sho Hasegawa, Yuntao Wang, Eiichiro Fujisaki | Sieving
+   NOTES: Machine: Large Memory PC Cluster at JAIST @ Intel Xeon G-6242 2.8GHz; Wall time: 7d 18h, CPU time: 493d 16h; Maximum Sieving dimension: 126; Algorithm: G6K.

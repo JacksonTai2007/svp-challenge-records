@@ -1,0 +1,23 @@
+{
+  "submitted_at_utc": "2026-12-21T00:28:50.881247+00:00",
+  "status": "submitted_ok",
+  "dim": 136,
+  "seed": 200677,
+  "norm": 2892,
+  "stdout": "[OK] Synced 1127 HoF rows -> ./state\\leaderboard_targets.json (dims 130..175: 46 solved, 0 unsolved)\n\nTop 15 highest Approx. Factor (weakest) solved dimensions in 130..175:\n  dim=175 | norm=3503 | AF=1.04976 | seed=0 | date=2026-12-17\n  dim=173 | norm=3452 | AF=1.04150 | seed=0 | date=2026-12-1\n  dim=169 | norm=3415 | AF=1.04119 | seed=0 | date=2024-05-4\n  dim=168 | norm=3395 | AF=1.04055 | seed=0 | date=2025-07-13\n  dim=166 | norm=3376 | AF=1.03988 | seed=0 | date=2024-05-4\n  dim=174 | norm=3451 | AF=1.03970 | seed=0 | date=2025-01-13\n  dim=172 | norm=3438 | AF=1.03965 | seed=8 | date=2026-10-30\n  dim=159 | norm=3296 | AF=1.03813 | seed=2 | date=2026-12-19\n  dim=162 | norm=3325 | AF=1.03751 | seed=0 | date=2024-05-4\n  dim=163 | norm=3333 | AF=1.03698 | seed=0 | date=2026-03-15\n  dim=165 | norm=3349 | AF=1.03568 | seed=0 | date=2026-12-12\n  dim=164 | norm=3335 | AF=1.03532 | seed=0 | date=2026-10-6\n  dim=161 | norm=3304 | AF=1.03512 | seed=32 | date=2026-12-20\n  dim=167 | norm=3361 | AF=1.03427 | seed=38 | date=2026-12-6\n  dim=171 | norm=3390 | AF=1.02897 | seed=0 | date=2025-01-9\n[VERIFIED] dim=136 seed=200677 exact_norm=2892.129319376988 < 2913.5\n[IDENTITY] name='Jackson Tai', email='<contact-email-redacted>'\n[NOTES]\nhttps://github.com/JacksonTai2007\nPlatform: NVIDIA A100-SXM4-40GB (CUDA 13.0, Driver 580.82.07, 6C/12T Intel Xeon @ 2.20GHz).\nAlgorithm: WvanWoerden/G6K-GPU-Tensor (sm_80 FP16 WMMA Tensor Core Triple-Sieve + Dual-Hash Lifting, custom progressive Pump-and-Jump & Geometric Lucky Seed selection, max sieving dimension 116).\nRuntime: 4066.0 seconds (67.77 minutes) on Node-01.\nPrevious Record: 2914 (seed=0, AF=0.98959).\nNew Euclidean Norm: 2892 (exact=2892.129319376988, ||v||_2^2=8364412).\n\n[HTTP 200] Response check:\n  Checking vector  Approximation of Gaussian heuristic: 0.9838232476 Approximation factor is ok ( Euclidean norm of submitted vector is 2892 Congratulations, your vector enters the SVP-Challenge!   Back to SVP-Challenge\n  Checking vector  Approximation of Gaussian heuristic: 0.9838232476 Approximation factor is ok ( Euclidean norm of submitted vector is 2892 Congratulations, your vector enters the SVP-Challenge!   Back to SVP-Challenge\n  Checking vector  Approximation of Gaussian heuristic: 0.9838232476 Approximation factor is ok ( Euclidean norm of submitted vector is 2892 Congratulations, your vector enters the SVP-Challenge!   Back to SVP-Challenge",
+  "live_after": {
+    "dimension": 136,
+    "solved": true,
+    "record_norm": 2892,
+    "safe_target_norm_upper": 2891.5,
+    "approx_factor": 0.98382,
+    "seed": 200677,
+    "subm_date": "2026-12-21",
+    "contestant": "Jackson Tai",
+    "algorithm": "Sieving,BKZ",
+    "position": 135,
+    "solution_id": 135,
+    "num_entries": 4,
+    "notes_preview": "https://github.com/JacksonTai2007\nPlatform: NVIDIA A100-SXM4-40GB (CUDA 13.0, Driver 580.82.07, 6C/12T Intel Xeon @ 2.20GHz).\nAlgorithm: WvanWoerden/G6K-GPU-Tensor (sm_80 FP16 WMMA Tensor Core Triple-Sieve + Dual-Hash Lifting, custom progre"
+  }
+}

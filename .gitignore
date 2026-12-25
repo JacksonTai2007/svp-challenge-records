@@ -1,0 +1,14 @@
+*.mat
+*.tar.gz
+*.tgz
+*.so
+*.exe
+*.pyc
+__pycache__/
+cluster/nodes.json
+cluster/ssh_config
+cluster/tunnel_secrets.json
+cluster/keys/
+state/
+tokens_*.txt
+reconnect_cmds_*.txt

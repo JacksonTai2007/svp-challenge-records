@@ -1,0 +1,44 @@
+diff --git a/include/config.h b/include/config.h
+index 64031ed..3e7b3cc 100644
+--- a/include/config.h
++++ b/include/config.h
+@@ -236,8 +236,8 @@ struct hw {
+ #define BGJ3L_RED_DEFAULT_NUM_THREADS   4
+ #define BGJ4_RED_DEFAULT_NUM_THREADS    2
+ #elif HD_A100X2_1TB_CACHE_PROFILE
+-#define BGJ1_RED_DEFAULT_NUM_THREADS    12
+-#define BGJ2_RED_DEFAULT_NUM_THREADS    10
++#define BGJ1_RED_DEFAULT_NUM_THREADS    8
++#define BGJ2_RED_DEFAULT_NUM_THREADS    6
+ #define BGJ3_RED_DEFAULT_NUM_THREADS    8
+ #define BGJ3L_RED_DEFAULT_NUM_THREADS   4
+ #define BGJ4_RED_DEFAULT_NUM_THREADS    2
+@@ -278,7 +278,7 @@ struct hw {
+ #if HD_H200X2_256G_CACHE_PROFILE
+ #define BUC_DEFAULT_NUM_THREADS         8
+ #elif HD_A100X2_1TB_CACHE_PROFILE
+-#define BUC_DEFAULT_NUM_THREADS         12
++#define BUC_DEFAULT_NUM_THREADS         6
+ #else
+ #define BUC_DEFAULT_NUM_THREADS         16
+ #endif
+@@ -321,7 +321,7 @@ struct hw {
+ 
+ 
+ ///////////////// ut config /////////////////
+-#define UT_DEFAULT_NUM_THREADS          16
++#define UT_DEFAULT_NUM_THREADS          8
+ #define UT_TABLE_DRAM_SLIMIT            (1500ULL << 30)
+ #define UT_BUFFER_DRAM_SLIMIT           (300ULL << 30)
+ #define UT_DEFAULT_MAX_CHUNKS           (UT_BUFFER_DRAM_SLIMIT / 8192ULL / POOL_HOST_VEC_SLOT_NBYTES)
+@@ -332,8 +332,8 @@ struct hw {
+ ///////////////// dh config /////////////////
+ #define DH_MAX_BATCH                    2048
+ #define DH_MIN_BATCH                    256
+-#define DHB_DEFAULT_NUM_THREADS         24
+-#define DHR_DEFAULT_NUM_THREADS         32
++#define DHB_DEFAULT_NUM_THREADS         6
++#define DHR_DEFAULT_NUM_THREADS         8
+ #define DHB_GRAM_SLIMIT                 (1ULL << 30)
+ #if HD_H200X2_256G_CACHE_PROFILE
+ #define DHR_GRAM_SLIMIT                 (48ULL << 30)

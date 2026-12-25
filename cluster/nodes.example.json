@@ -1,0 +1,9 @@
+{
+  "Node-06": {
+    "wss_url": "wss://<subdomain>.trycloudflare.com",
+    "secret": "<SECRET from the SVP_TUNNEL line>",
+    "identity_file": "cluster/keys/id_ed25519",
+    "expected_gpu": "NVIDIA A100-SXM4-40GB",
+    "boot_utc": "2026-12-24T23:25:00Z"
+  }
+}

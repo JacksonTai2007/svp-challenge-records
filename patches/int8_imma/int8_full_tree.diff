@@ -1,0 +1,479 @@
+diff --git a/cuda/GPUStreamGeneral.cu b/cuda/GPUStreamGeneral.cu
+index ab361d8..8bea9cd 100644
+--- a/cuda/GPUStreamGeneral.cu
++++ b/cuda/GPUStreamGeneral.cu
+@@ -2151,7 +2151,7 @@ void GPUStreamGeneral::send_X_range( const size_t cdb_start, const size_t cdb_en
+         if( send_length )
+             host_len_in[i] = lentype( db[dbi].len );
+         
+-        memcpy( &host_X[VECDIM*i], &db[dbi].x[0], VECDIM * sizeof(Xtype) );
++        { const size_t nc = (VECDIM < MAX_SIEVING_DIM) ? VECDIM : MAX_SIEVING_DIM; for (size_t j = 0; j < nc; ++j) host_X[VECDIM*i + j] = static_cast<Xtype>(db[dbi].x[j]); for (size_t j = nc; j < VECDIM; ++j) host_X[VECDIM*i + j] = 0; }
+     }
+     
+     CUDA_CHECK( cudaMemcpyAsync(dev_X, host_X, bucketsize * VECDIM * sizeof(Xtype), cudaMemcpyHostToDevice, stream) );
+@@ -2176,7 +2176,7 @@ void GPUStreamGeneral::send_X_range( const Iterator first, const Iterator last )
+         if( send_length )
+             host_len_in[i] = lentype( db[dbi].len );
+         
+-        memcpy( &host_X[VECDIM*i], &db[dbi].x[0], VECDIM * sizeof(Xtype) );
++        { const size_t nc = (VECDIM < MAX_SIEVING_DIM) ? VECDIM : MAX_SIEVING_DIM; for (size_t j = 0; j < nc; ++j) host_X[VECDIM*i + j] = static_cast<Xtype>(db[dbi].x[j]); for (size_t j = nc; j < VECDIM; ++j) host_X[VECDIM*i + j] = 0; }
+     }
+     
+     CUDA_CHECK( cudaMemcpyAsync(dev_X, host_X, bucketsize * VECDIM * sizeof(Xtype), cudaMemcpyHostToDevice, stream) );
+@@ -2990,7 +2990,7 @@ void GPUStreamGeneral::E_receive_data( const size_t extend_left, bool onlyproces
+     for( size_t i = 0; i < db_end-db_start; i++ ) {
+         Entry* e = &db[db_start+i];
+         for( size_t j = 0; j < extend_left; j++ )
+-            e->x[j] += host_X_extend[extend_left*i+j];
++            { long const v = static_cast<long>(e->x[j]) + static_cast<long>(host_X_extend[extend_left*i+j]); if (v < std::numeric_limits<XT>::min() || v > std::numeric_limits<XT>::max()) ++g6k_xt_overflow_count; e->x[j] = xt_clamp(v); }
+         e->len = host_len_out[i];
+         e->uid = host_uid[i];
+     }
+
+diff --git a/g6k/decl.pxd b/g6k/decl.pxd
+index c63c5d0..497f06a 100644
+--- a/g6k/decl.pxd
++++ b/g6k/decl.pxd
+@@ -4,7 +4,7 @@ from libcpp.vector cimport vector
+ from libcpp.unordered_set cimport unordered_set
+ from libcpp.string cimport string
+ from libcpp cimport bool
+-from libc.stdint cimport int16_t, int32_t, uint64_t
++from libc.stdint cimport int8_t, int16_t, int32_t, uint64_t
+ 
+ cdef extern from "../kernel/siever.h" nogil:
+ 
+@@ -23,6 +23,7 @@ cdef extern from "../kernel/siever.h" nogil:
+     ctypedef double FT
+     ctypedef float  LFT
+     ctypedef int16_t ZT
++    ctypedef int8_t XT
+     ctypedef int32_t IT
+     ctypedef uint64_t UidType
+ 
+@@ -168,7 +169,7 @@ cdef extern from "../kernel/siever.h" nogil:
+     # Consider getting rid of those exports altogether.
+ 
+     cdef struct Entry:
+-        vector[ZT] x
++        vector[XT] x
+         #vector[LFT] yr
+         FT len
+         #CompressedVector c
+@@ -267,6 +268,7 @@ cdef extern from "../kernel/siever.h" nogil:
+ 
+         void reset_stats()
+         size_t db_size()
++        uint64_t xt_overflow_count()
+         size_t histo_index(double l)
+ 
+         # variables (avoid writing to them from the Python layer, if possible)
+
+diff --git a/g6k/siever.pyx b/g6k/siever.pyx
+index c816828..a69fbe5 100644
+--- a/g6k/siever.pyx
++++ b/g6k/siever.pyx
+@@ -359,6 +359,10 @@ cdef class Siever(object):
+         """
+         return self._core.cdb.size()
+ 
++    def xt_overflow_count(self):
++        """Candidates rejected/clamped because a coordinate exceeded the Entry.x storage range (fable int8 patch)."""
++        return int(self._core.xt_overflow_count())
++
+     def db_size(self, compressed=True):
+         """
+         Return the size of the database:
+@@ -385,6 +389,27 @@ cdef class Siever(object):
+         """
+         return self._core.db_size()
+ 
++    def shortest_x(self, int K):
++        cdef size_t k, m = min(<size_t>max(0, K), self._core.cdb.size())
++        cdef unsigned int j, n = self._core.n
++        cdef Entry *e
++        out = []
++        for k in range(m):
++            e = &self._core.db[self._core.cdb[k].i]
++            out.append([int(e.x[j]) for j in range(n)])
++        return out
++
++    def shortest_x_np(self, int K):
++        cdef size_t k, m = min(<size_t>max(0, K), self._core.cdb.size())
++        cdef unsigned int j, n = self._core.n
++        cdef np.ndarray[np.int64_t, ndim=2] arr = zeros((m, n), dtype=int64)
++        cdef Entry *e
++        for k in range(m):
++            e = &self._core.db[self._core.cdb[k].i]
++            for j in range(n):
++                arr[k, j] = e.x[j]
++        return arr
++
+     def itervalues(self):
+         """
+         Iterate over all entries in the database (in the order determined by the compressed database).
+
+diff --git a/kernel/bgj1_sieve.cpp b/kernel/bgj1_sieve.cpp
+index 39c8ea8..d244ea2 100644
+--- a/kernel/bgj1_sieve.cpp
++++ b/kernel/bgj1_sieve.cpp
+@@ -299,11 +299,12 @@ inline bool Siever::bgj1_reduce_with_delayed_replace(CompressedEntry const &ce1,
+         }
+         if (uid_hash_table.insert_uid(new_uid))
+         {
+-            std::array<ZT,MAX_SIEVING_DIM> new_x = db[ce1.i].x;
++            std::array<ZT,MAX_SIEVING_DIM> new_x; x_widen(db[ce1.i].x, new_x);
+             addsub_vec(new_x,  db[ce2.i].x, static_cast<ZT>(sign));
++            if (UNLIKELY(!x_fits_xt(new_x))) { ++g6k_xt_overflow_count; uid_hash_table.erase_uid(new_uid); return false; }
+             transaction_db.emplace_back();
+             Entry& new_entry = transaction_db.back();
+-            new_entry.x = new_x;
++            x_clamp_store(new_x, new_entry.x);
+             recompute_data_for_entry<Recompute::recompute_all_and_consider_otf_lift>(new_entry); // includes recomputing uid !
+             if (UNLIKELY(new_entry.uid != new_uid)) // this may happen only due to data races, if the uids and the x-coos of the points we used were out-of-sync
+             {
+
+diff --git a/kernel/control.cpp b/kernel/control.cpp
+index aa9925f..e362bc1 100644
+--- a/kernel/control.cpp
++++ b/kernel/control.cpp
+@@ -5,6 +5,18 @@
+ #include "parallel_algorithms.hpp"
+ namespace pa = parallel_algorithms;
+ 
++#ifdef __linux__
++#include <cstdint>
++#include <sys/mman.h>
++static inline void thp_madvise_range(void *ptr, size_t bytes) noexcept
++{
++    if (!ptr || bytes <= (2UL << 20)) return;
++    uintptr_t p = reinterpret_cast<uintptr_t>(ptr);
++    uintptr_t aligned = p & ~static_cast<uintptr_t>(0xfffUL);
++    madvise(reinterpret_cast<void *>(aligned), (p + bytes) - aligned, MADV_HUGEPAGE);
++}
++#endif
++
+ // reserves size for db and cdb. If called with a larger size than the current capacities, does nothing
+ void Siever::reserve(size_t const reserved_db_size)
+ {
+@@ -12,6 +24,11 @@ void Siever::reserve(size_t const reserved_db_size)
+     db.reserve(reserved_db_size);
+     cdb.reserve(reserved_db_size);
+     cdb_tmp_copy.reserve(reserved_db_size);
++#ifdef __linux__
++    thp_madvise_range(db.data(), db.capacity() * sizeof(Entry));
++    thp_madvise_range(cdb.data(), cdb.capacity() * sizeof(CompressedEntry));
++    thp_madvise_range(cdb_tmp_copy.data(), cdb_tmp_copy.capacity() * sizeof(CompressedEntry));
++#endif
+ }
+ 
+ // switches the current sieve_status to the new one and updates internal data accordingly.
+@@ -407,7 +424,7 @@ void Siever::gso_update_postprocessing_task(size_t const start, size_t const end
+         {
+             x_new[j] = std::inner_product(db[i].x.begin(), db[i].x.begin()+(tnold<0?n_old:tnold), MT[j].begin(), static_cast<ZT>(0));
+         }
+-        db[i].x = x_new;
++        if (UNLIKELY(!x_narrow(x_new, db[i].x))) { ++g6k_xt_overflow_count; x_clamp_store(x_new, db[i].x); }
+         if( !NOYR )
+             recompute_data_for_entry<Recompute::recompute_all_and_consider_otf_lift>(db[i]);
+     }
+@@ -427,7 +444,7 @@ void Siever::gso_update_postprocessing(const unsigned int l_, const unsigned int
+         if (bl.len<=0.) continue;
+         oldbestlifts.emplace_back();
+         for (unsigned int j = 0; j < n; ++j)
+-            oldbestlifts.back().x[j] = bl.x[l + j];
++            oldbestlifts.back().x[j] = xt_clamp(bl.x[l + j]);
+     }
+ 
+     best_lifts_so_far.clear();
+@@ -454,7 +471,7 @@ void Siever::gso_update_postprocessing(const unsigned int l_, const unsigned int
+             x_new[j] = std::inner_product(e.x.begin(), e.x.begin()+n_old, MT[j].begin(), static_cast<ZT>(0));
+         }
+ 
+-        e.x = x_new;
++        if (!x_narrow(x_new, e.x)) { ++g6k_xt_overflow_count; x_clamp_store(x_new, e.x); }
+         recompute_data_for_entry<Recompute::recompute_all_and_consider_otf_lift>(e);
+     }
+     
+
+diff --git a/kernel/db.inl b/kernel/db.inl
+index 19bfb17..678496c 100644
+--- a/kernel/db.inl
++++ b/kernel/db.inl
+@@ -19,6 +19,7 @@ inline void Siever::insert_in_db(Entry &&e)
+ 
+ inline bool Siever::insert_in_db_and_uid(std::array<ZT,MAX_SIEVING_DIM> &x)
+ {
++    if (UNLIKELY(!x_fits_xt(x))) { ++g6k_xt_overflow_count; return false; }
+     auto uid = uid_hash_table.compute_uid(x);
+     if (uid_hash_table.insert_uid(uid) == false)
+     {
+@@ -26,7 +27,7 @@ inline bool Siever::insert_in_db_and_uid(std::array<ZT,MAX_SIEVING_DIM> &x)
+     }
+     db.emplace_back();
+     Entry& e = db.back();
+-    e.x = std::move(x);
++    x_clamp_store(x, e.x);
+     e.uid = std::move(uid);
+     recompute_data_for_entry<Recompute::recompute_all_and_consider_otf_lift & (~Recompute::recompute_uid)>(e);
+     histo[histo_index(e.len)] ++;
+@@ -162,8 +163,10 @@ Entry Siever::sample(unsigned int large)
+         {
+             if (i==j) continue;
+             ZT sign = w < XPC_SAMPLING_THRESHOLD/2 ? -1 : 1;
+-            e.x = db[cdb[i].i].x;
+-            addsub_vec(e.x,  db[cdb[j].i].x, static_cast<ZT>(sign));
++            std::array<ZT,MAX_SIEVING_DIM> xz; x_widen(db[cdb[i].i].x, xz);
++            addsub_vec(xz,  db[cdb[j].i].x, static_cast<ZT>(sign));
++            if (UNLIKELY(!x_fits_xt(xz))) { ++g6k_xt_overflow_count; continue; }
++            x_clamp_store(xz, e.x);
+             recompute_data_for_entry<Recompute::recompute_all_and_consider_otf_lift>(e);
+             // refresh_entry(e);
+             return e;
+
+diff --git a/kernel/gpu_sieve.cpp b/kernel/gpu_sieve.cpp
+index 86d60ca..eca8235 100644
+--- a/kernel/gpu_sieve.cpp
++++ b/kernel/gpu_sieve.cpp
+@@ -486,7 +486,7 @@ inline UidType Siever::compute_uid( const Qtuple<tuple_size> &q ) {
+ 
+ template<size_t tuple_size>
+ inline std::array<ZT,MAX_SIEVING_DIM> Siever::compute_x( const Qtuple<tuple_size> &q) {
+-    auto new_x = db[q.v[0]].x;
++    std::array<ZT,MAX_SIEVING_DIM> new_x; x_widen(db[q.v[0]].x, new_x);
+     for( size_t i = 0; i < tuple_size-1; i++ ) {
+         addsub_vec(new_x,  db[q.v[i+1]].x, static_cast<ZT>( ((q.sign)&(1<<i))?-1:1 ));
+     }
+@@ -503,8 +503,8 @@ void Siever::gpu_sieve_lift( queues &queue) {
+             ZT x[r];
+             std::fill (x,x+l,0);
+             
+-            ZT* x1 = db[queue.lift_pairs[i].v[0]].x.data();
+-            ZT* x2 = db[queue.lift_pairs[i].v[1]].x.data();
++            const XT* x1 = db[queue.lift_pairs[i].v[0]].x.data();
++            const XT* x2 = db[queue.lift_pairs[i].v[1]].x.data();
+             if( queue.lift_pairs[i].sign ) {
+                 for( unsigned int j = 0; j < n; j++ )
+                     x[j+l] = x1[j] - x2[j];
+@@ -563,8 +563,10 @@ void Siever::gpu_sieve_duplicate_remove( queues &queue, size_t max_results )
+ template<size_t tuple_size>
+ void Siever::gpu_sieve_delayed_replace( const Qtuple<tuple_size> &q, std::deque<Entry> &transaction_db ) {
+     Entry new_entry;
+-    new_entry.x = compute_x<tuple_size>( q ); 
+-    UidType new_uid = uid_hash_table.compute_uid(new_entry.x);
++    std::array<ZT,MAX_SIEVING_DIM> const xz = compute_x<tuple_size>( q );
++    if (UNLIKELY(!x_fits_xt(xz))) { ++g6k_xt_overflow_count; return; }
++    x_clamp_store(xz, new_entry.x);
++    UidType new_uid = uid_hash_table.compute_uid(xz);
+     if( uid_hash_table.insert_uid(new_uid) ) {
+         new_entry.uid = new_uid;
+         new_entry.len = q.len;
+
+diff --git a/kernel/hash_table.inl b/kernel/hash_table.inl
+index 2e34e1a..85e5716 100644
+--- a/kernel/hash_table.inl
++++ b/kernel/hash_table.inl
+@@ -38,7 +38,8 @@ inline void UidHashTable::reset_hash_function(Siever& siever)
+ }
+ 
+ // Compute the uid of x using the current hash function.
+-inline UidType UidHashTable::compute_uid(std::array<ZT,MAX_SIEVING_DIM> const &x) const
++template<class XArr>
++inline UidType UidHashTable::compute_uid(XArr const &x) const
+ {
+     ATOMIC_CPUCOUNT(250);
+     return std::inner_product(x.cbegin(), x.cbegin()+n, uid_coeffs.cbegin(), static_cast<UidType>(0));
+
+diff --git a/kernel/siever.h b/kernel/siever.h
+index 7af19ff..a7fc7c7 100644
+--- a/kernel/siever.h
++++ b/kernel/siever.h
+@@ -121,6 +121,49 @@ static constexpr unsigned int OTF_LIFT_HELPER_DIM = (NOYR)?0:20;
+ typedef float LFT;       // Low Precision floating points for vectors yr
+ typedef double FT;       // High precision floating points for vectors y
+ typedef int16_t ZT;      // Integer for vectors x (i.e. coefficients of found vectors wrt the given basis)
++
++// --- fable int8 storage patch ---------------------------------------------------------------
++// XT is the *storage* type of Entry::x. All coordinate arithmetic stays in ZT; results are
++// range-checked before being narrowed into an Entry (rejected, or clamped + counted).
++#include <atomic>
++#ifdef G6K_X_INT8
++typedef int8_t XT;
++#else
++typedef ZT XT;
++#endif
++extern std::atomic<uint64_t> g6k_xt_overflow_count;
++inline XT xt_clamp(long v)
++{
++    constexpr long lo = std::numeric_limits<XT>::min();
++    constexpr long hi = std::numeric_limits<XT>::max();
++    return static_cast<XT>(v < lo ? lo : (v > hi ? hi : v));
++}
++template<class SrcArr, class DstArr>
++inline void x_widen(SrcArr const &src, DstArr &dst)
++{
++    for (size_t i = 0; i < dst.size(); ++i) dst[i] = static_cast<typename DstArr::value_type>(src[i]);
++}
++template<class ZArr>
++inline bool x_fits_xt(ZArr const &x)
++{
++    constexpr long lo = std::numeric_limits<XT>::min();
++    constexpr long hi = std::numeric_limits<XT>::max();
++    for (size_t i = 0; i < x.size(); ++i) { long const v = static_cast<long>(x[i]); if (v < lo || v > hi) return false; }
++    return true;
++}
++template<class ZArr, class XArr>
++inline void x_clamp_store(ZArr const &src, XArr &dst)
++{
++    for (size_t i = 0; i < dst.size(); ++i) dst[i] = xt_clamp(static_cast<long>(src[i]));
++}
++template<class ZArr, class XArr>
++inline bool x_narrow(ZArr const &src, XArr &dst)   // false (dst untouched) if any coordinate does not fit
++{
++    if (!x_fits_xt(src)) return false;
++    x_clamp_store(src, dst);
++    return true;
++}
++// --------------------------------------------------------------------------------------------
+ typedef uint32_t IT;     // Index type for indexing into the main database of vectors (32 bits for now, limiting db_size to 2^32-1)
+ 
+ typedef int16_t Xtype;
+@@ -203,7 +246,7 @@ public:
+   inline void reset_hash_function(Siever& siever);
+ 
+   // Compute the uid of x using the current hash function.
+-  inline UidType compute_uid(std::array<ZT,MAX_SIEVING_DIM> const &x) const;
++  template<class XArr> inline UidType compute_uid(XArr const &x) const;
+ 
+   inline bool check_uid(UidType uid);   // checks whether uid is present in the table. Avoid in multi-threaded contexts.
+   inline bool check_uid_unsafe(UidType uid);
+@@ -341,7 +384,7 @@ class DualHashes
+ 
+ struct Entry
+ {
+-    std::array<ZT,MAX_SIEVING_DIM> x;       // Vector coordinates in local basis B.
++    std::array<XT,MAX_SIEVING_DIM> x;       // Vector coordinates in local basis B (XT storage; fable int8 patch).
+     std::array<LFT,YR_DIM> yr;     // Vector coordinates in gso basis renormalized by the rr[i] (for faster inner product)
+     CompressedVector c;                     // Compressed vector (i.e. a simhash)
+     UidType uid;                            // Unique identifier for collision detection (essentially a hash)
+@@ -687,6 +730,7 @@ public:
+ 
+     void reset_stats() { statistics.clear_statistics(); }
+     size_t db_size() const { return db.size(); }
++    uint64_t xt_overflow_count() const { return g6k_xt_overflow_count.load(std::memory_order_relaxed); }
+     inline size_t histo_index(double l) const; // in siever.inl
+ 
+ /**
+
+diff --git a/kernel/siever.inl b/kernel/siever.inl
+index 2aa936c..4d3b770 100644
+--- a/kernel/siever.inl
++++ b/kernel/siever.inl
+@@ -232,7 +232,7 @@ inline void Siever::recompute_data_for_entry_babai(Entry &e, int babai_index)
+     {
+         FT yi = std::inner_product(e.x.cbegin()+i+1, e.x.cbegin()+n, muT[i].cbegin()+i+1, static_cast<FT>(0.));
+         int c = -std::floor(yi+0.5);
+-        e.x[i] = c;
++        e.x[i] = xt_clamp(c);
+         yi += c;
+         yi *= sqrt_rr[i];
+         CPP17CONSTEXPRIF (rec_yr) e.yr[i] = yi; // ( original_value(yi) + c ) * sqrt_rr[i]. Note that assignment loses precision.
+
+diff --git a/kernel/sieving.cpp b/kernel/sieving.cpp
+index 789231c..c3b5fed 100644
+--- a/kernel/sieving.cpp
++++ b/kernel/sieving.cpp
+@@ -1,5 +1,7 @@
+ #include "siever.h"
+ #include "iostream"
++
++std::atomic<uint64_t> g6k_xt_overflow_count{0};
+ #include "fstream"
+ #include <numeric>
+ #include <atomic>
+@@ -246,8 +248,9 @@ short Siever::gauss_no_upd_reduce_in_db(CompressedEntry *ce1, CompressedEntry *c
+   }
+ //  STATS(stat_R++);
+ 
+-  std::array<ZT,MAX_SIEVING_DIM> x_new = db[ce1->i].x;
++  std::array<ZT,MAX_SIEVING_DIM> x_new; x_widen(db[ce1->i].x, x_new);
+   addsub_vec(x_new, db[ce2->i].x, static_cast<ZT>(sign));
++  if (UNLIKELY(!x_fits_xt(x_new))) { ++g6k_xt_overflow_count; return 0; }
+   auto new_uid = uid_hash_table.compute_uid(x_new);
+   if(uid_hash_table.replace_uid(db[target_ptr->i].uid, new_uid) == false)
+   {
+@@ -256,7 +259,7 @@ short Siever::gauss_no_upd_reduce_in_db(CompressedEntry *ce1, CompressedEntry *c
+   else
+   {
+     histo[histo_index(target_ptr->len)] --;
+-    db[target_ptr->i].x = std::move(x_new);
++    x_clamp_store(x_new, db[target_ptr->i].x);
+     db[target_ptr->i].uid = std::move(new_uid);
+     recompute_data_for_entry<Recompute::recompute_all_and_consider_otf_lift & (~Recompute::recompute_uid)>(db[target_ptr->i]);
+     target_ptr -> len = db[target_ptr->i].len;
+@@ -330,8 +333,9 @@ CompressedEntry* Siever::reduce_in_db(CompressedEntry *ce1, CompressedEntry *ce2
+     }
+ //    STATS(stat_R++);
+ 
+-    std::array<ZT,MAX_SIEVING_DIM> x_new = db[ce1->i].x;
++    std::array<ZT,MAX_SIEVING_DIM> x_new; x_widen(db[ce1->i].x, x_new);
+     addsub_vec(x_new, db[ce2->i].x, static_cast<ZT>(sign));
++    if (UNLIKELY(!x_fits_xt(x_new))) { ++g6k_xt_overflow_count; return nullptr; }
+     auto new_uid = uid_hash_table.compute_uid(x_new);
+     if(uid_hash_table.replace_uid(db[target_ptr->i].uid, new_uid) == false)
+     {
+@@ -340,7 +344,7 @@ CompressedEntry* Siever::reduce_in_db(CompressedEntry *ce1, CompressedEntry *ce2
+     else
+     {
+         histo[histo_index(target_ptr->len)] --;
+-        db[target_ptr->i].x = std::move(x_new);
++        x_clamp_store(x_new, db[target_ptr->i].x);
+         db[target_ptr->i].uid = std::move(new_uid);
+         recompute_data_for_entry<Recompute::recompute_all_and_consider_otf_lift & (~Recompute::recompute_uid)>(db[target_ptr->i]);
+         target_ptr -> len = db[target_ptr->i].len;
+
+diff --git a/kernel/triple_sieve.cpp b/kernel/triple_sieve.cpp
+index dddc103..491e085 100644
+--- a/kernel/triple_sieve.cpp
++++ b/kernel/triple_sieve.cpp
+@@ -35,8 +35,9 @@ short Siever::reduce_in_db_which_one_with_len(CompressedEntry *ce1, CompressedEn
+   int sign = inner < 0 ? 1 : -1;
+ //  STATS(stat_R++);
+ 
+-  std::array<ZT,MAX_SIEVING_DIM> x_new = db[ce1->i].x;
++  std::array<ZT,MAX_SIEVING_DIM> x_new; x_widen(db[ce1->i].x, x_new);
+   addmul_vec(x_new, db[ce2->i].x, static_cast<ZT>(sign));
++  if (UNLIKELY(!x_fits_xt(x_new))) { ++g6k_xt_overflow_count; return 0; }
+   auto new_uid = uid_hash_table.compute_uid(x_new);
+   if(uid_hash_table.replace_uid(db[target_ptr->i].uid, new_uid) == false)
+   {
+@@ -45,7 +46,7 @@ short Siever::reduce_in_db_which_one_with_len(CompressedEntry *ce1, CompressedEn
+   else
+   {
+     histo[histo_index(target_ptr->len)] --;
+-    db[target_ptr->i].x = std::move(x_new);
++    x_clamp_store(x_new, db[target_ptr->i].x);
+     db[target_ptr->i].uid = std::move(new_uid);
+     recompute_data_for_entry<Recompute::recompute_all_and_consider_otf_lift & (~Recompute::recompute_uid)>(db[target_ptr->i]);
+     target_ptr -> len = db[target_ptr->i].len;
+@@ -77,9 +78,10 @@ bool Siever::reduce_ordered_triple_in_db (CompressedEntry* x1, CompressedEntry*
+     }
+ 
+ 
+-    std::array<ZT,MAX_SIEVING_DIM> x_new = db[x1->i].x;
++    std::array<ZT,MAX_SIEVING_DIM> x_new; x_widen(db[x1->i].x, x_new);
+     addmul_vec(x_new, db[x2->i].x, static_cast<ZT>( -sign_x1x2 ));
+     addmul_vec(x_new, db[x3->i].x, static_cast<ZT>( -sign_x1x3 ));
++    if (UNLIKELY(!x_fits_xt(x_new))) { ++g6k_xt_overflow_count; return false; }
+ 
+     auto new_uid = uid_hash_table.compute_uid(x_new);
+     if (std::round(new_l)==0) assert(new_uid == 0);
+@@ -91,7 +93,7 @@ bool Siever::reduce_ordered_triple_in_db (CompressedEntry* x1, CompressedEntry*
+     {
+ //      STATS(stat_R3++);
+       histo[histo_index(x1->len)] --;
+-      db[x1->i].x = std::move(x_new);
++      x_clamp_store(x_new, db[x1->i].x);
+       db[x1->i].uid = std::move(new_uid);
+       recompute_data_for_entry<Recompute::recompute_all_and_consider_otf_lift & (~Recompute::recompute_uid)>(db[x1->i]);
+       x1 -> len = db[x1->i].len;

@@ -1,0 +1,98 @@
+#1 dim 210 norm 3808 seed 0 AF 1.04497 | 2026-01-1 | Jintai Ding, Ziyu Zhao | Sieving
+   NOTES: Algorithm: bgj3-gpu. Wall time: 56.05 days for preprocessing, 22.31 days for final sieve and hash-based lifting. The maximum sieving rank was 171.
+#2 dim 200 norm 3723 seed 0 AF 1.04865 | 2025-03-4 | Ziyu Zhao, Jintai Ding | Sieving
+   NOTES: Preliminary version of bgj3-gpu. Platform: 8 × RTX 4090s, peak RAM usage 961GiB, max sieving dimension 164. Time: preprocessing 17.6 days, sieving 11.89 days, hash-based lifting 1.68 days.
+#3 dim 192 norm 3595 seed 0 AF 1.03159 | 2026-09-17 | Shi Bai, Yuanmi Chen, Jiangxia Ge, Yituo He, Xiangxue Li, Chao Sun, Yu | Sieving
+   NOTES: 2T RAM + 8*NVIDIA 4090. Thanks to China Telecom and Shanghai Qi Zhi Institute for providing computing servers.
+#4 dim 190 norm 3613 seed 0 AF 1.04237 | 2024-07-21 | Yao Sun and Shuai Chang | Sieving
+   NOTES: We (Email: <email-redacted>) found this vector by using fine-tuned pump for preparing a good basis first. In the final phase, we pumped up to 158 dim, but unfortunately found no desired vectors. After inserting some new vectors to improve the basis, we found the above one when sieving down to 155 dim. The main difficulty of sieving to high dimension is the number of sieving vectors is strictly limited by the memory. To solve this problem, on one hand, we compacted the `entry’ structure in G6K-GPU, to obtain 30% more vectors; and on the other hand, we used two computers with 1.5TB (4 NVIDIA 409
+#5 dim 188 norm 3582 seed 0 AF 1.03823 | 2025-03-12 | Leizhang Wang, Lin Wang, Baocang Wang, Geng Wang, Huiwen Jia | Sieving
+   NOTES: CPU：AMD EPYC™ 7002 Series 128@2.6GHz, RAM：1.5TB, GPU：8 * NVIDIA®GeForce®RTX 3090 VRAM：8 * 24GB (936.2 GB/s), system：CentOS7.9 , Max RAM used: 1414.3930GB, Progressive PnJBKZ Walltime: 71.02 days, Pump Sieving Walltime: 27.15 days, Max Sieving dimension: 152.
+#6 dim 187 norm 3582 seed 0 AF 1.04132 | 2026-01-20 | Shi Bai, Yuanmi Chen, Jiangxia Ge, Yituo He, Zhuo Huang, Juanru Li, Xi | Sieving
+   NOTES: CPU: 2 * Intel(R) Xeon(R) Platinum 8473C RAM: 1T GPU: 8 * NVIDIA 4090 Walltime: 35.356 days Max sieving dimension: 157 We gratefully acknowledge China Telecom and the Shanghai Qi Zhi Institute for their support in providing computing servers.
+#7 dim 186 norm 3484 seed 0 AF 1.01405 | 2023-07-25 | Leizhang Wang, Baocang Wang | Sieving
+   NOTES: GPU: 4 x NVIDIA A100 80GB PCle, CPU: 1 x Intel(R) Xeon(R) Gold 6330 CPU 56 threads @ 2.00GHz Max RAM used: 1441.6685 GB Pre-Reduction(Progressive Pnj-BKZ) Walltime: 12.3 days Sieving Walltime: 38 days
+#8 dim 185 norm 3580 seed 0 AF 1.04587 | 2024-05-27 | Wenwen Xia, Geng Wang, Dawu Gu | Sieving,BKZ
+   NOTES: First run PnjBKZ with very large jump(because the sieving dimension is close to the full-dimension, and pump down will insert more than one vectors, so we can skip several basis). We fix the bug of G6K-GPU-Tensor while the db size is larger than 2^32-1 Environment: A100*8 and 64 cores of CPU. Running around 21.48days. Find the solution in pump dimension using RAM 2604.9058 GB
+#9 dim 184 norm 3494 seed 0 AF 1.02415 | 2023-07-3 | Leizhang Wang, Baocang Wang | Sieving
+   NOTES: GPU: 4 x NVIDIA A100 80GB PCle, CPU: 1 x Intel(R) Xeon(R) Gold 6330 CPU 56 threads @ 2.00GHz Max RAM used:1331.4389 GB Pre-Reduction(Progressive Pnj-BKZ) Walltime: 16.7days Sieving Walltime: 26.5days
+#10 dim 183 norm 3524 seed 0 AF 1.03690 | 2025-09-13 | Shi Bai, Yuanmi Chen, Yituo He, Zhuo Huang, Juanru Li, Xiangxue Li, Ch | Sieving
+   NOTES: Walltime:157.2hours Intel Xeon CPU + 8*NVIDIA H800 GPU max sieving dimension 146
+#11 dim 183 norm 3536 seed 0 AF 1.04034 | 2024-05-4 | Ziyu Zhao, Jintai Ding, Bo-Yin Yang | Sieving
+   NOTES: algorithm: bgj3-amx & lsf-dualhash, machine: dual Intel Xeon Platinum 8479 server with 1TB of RAM, no GPU, walltime: 30 days, equivalent to 9.1 core years, around 0.9TB of RAM was used (MSD = 149).
+#12 dim 183 norm 3555 seed 0 AF 1.04608 | 2024-01-23 | Wenwen Xia, Geng Wang, Dawu Gu | Sieving
+   NOTES: Using several Pumps(like workout, but the gap is not fixed) in G6K-GPU-Tensor. First, run it on a machine of 55 threads(Intel Xeon 5128 16c 32@2.3GHz), 1.48T RAM and 2 gpus(NVIDIA Geforce RTX 3090). Then, call the last pump with expected maximal dimension 152(It solved in dimension 151, costs memory 1878.5039 GB) in machine of 127 threads(Intel(R) Xeon(R) Platinum 8358 CPU @ 2.60GHz), 2TRAM and 8 gpus(a100-80GB. )
+#13 dim 182 norm 3444 seed 0 AF 1.01430 | 2023-05-28 | Leizhang Wang, Baocang Wang | Sieving
+   NOTES: GPU: 4 × NVIDIA A100 80GB PCIe, CPU: 1 × Intel(R) Xeon(R) Gold 6330 CPU 56 threads @ 2.00GHz Max RAM used:1547.5972 GB Pre-Reduction(Progressive pnj-BKZ): Walltime: 632h Sieving: 223h
+#14 dim 181 norm 3511 seed 0 AF 1.03847 | 2025-07-23 | Shi Bai, Yuanmi Chen, Yituo He, Zhuo Huang, Juanru Li, Chao Sun, Yu Yu | Sieving
+   NOTES: CPU: 2 * Intel(R) Xeon(R) Platinum 8480+ RAM: 2T GPU: 8 * NVIDIA H800 Walltime: 188.63 hours Max sieving dimension: 151
+#15 dim 181 norm 3544 seed 0 AF 1.04817 | 2023-07-17 | Yao Sun, Shuai Chang | Sieving
+   NOTES: This vector is obtained by slightly adjusting the sieving functions of G6K-GPU-Tensor, proposed by L´eo Ducas, Marc Stevens, and Wessel van Woerden. The actual maximum sieving dimension is 147, and the program cost about 1200 GiB memory, on a platform with 2 AMD EPYC 7763 CPUs (64 cores, 128 threads), 2 TB RAM, and 2 NVIDIA RTX 3080Ti cards. It took 745 hours (31 days) to finish this computation.
+#16 dim 180 norm 3463 seed 0 AF 1.02625 | 2024-04-18 | Jinghui Wang, Honggang Hu, Yiming Gao | Sieving
+   NOTES: Using the ’workout’ function in G6K-GPU-Tensor (proposed by Léo Ducas, Marc Stevens, and Wessel van Woerden) GPU: 8 * Nvidia RTX 4090, CPU: 2 * Intel Xeon Platinum 8480+. The actual maximum sieving dimension is 148. The program took 147.6 hours and used about 1.5TiB of memory.
+#17 dim 180 norm 3499 seed 0 AF 1.03718 | 2023-05-26 | Leizhang Wang, Baocang Wang | Sieving
+   NOTES: GPU: 4 × NVIDIA A100 80GB PCIe, CPU: 1 × Intel(R) Xeon(R) Gold 6330 CPU 56 threads @ 2.00GHz, Max RAM used:1345.3949 GB Pre-Reduction 585h Sieving 90h
+#18 dim 180 norm 3509 seed 0 AF 1.04002 | 2021-02-8 | L. Ducas, M. Stevens, W. van Woerden | Sieving
+   NOTES: GPU-implementation (using tensor cores) of a sieve inside G6K. CPUs: 2x Intel Xeon Gold 6248 CPU (2x20 cores @ 2.50GHz) GPUs: 4x NVIDIA RTX 2080 Ti RAM: 1.41TiB (out of 1.5 TIB) Walltime: 51.6 days Features: down_sieve: on dual_hash: on store-FP-representation: no
+#19 dim 179 norm 3523 seed 0 AF 1.04651 | 2024-05-4 | Ziyu Zhao, Jintai Ding, Bo-Yin Yang | Sieving
+   NOTES: algorithm: bgj3-amx, machine: dual Intel Xeon Platinum 8479 server with 1TB of RAM, no GPU, walltime: 11.2 days, equivalent to 3.4 core years, around 0.9TB of RAM was used (MSD = 147)
+#20 dim 178 norm 3447 seed 0 AF 1.02725 | 2021-02-8 | L. Ducas, M. Stevens, W. van Woerden | Sieving
+   NOTES: GPU-implementation (using tensor cores) of a sieve inside G6K. CPUs: 2x Intel Xeon Gold 6248 CPU (2x20 cores @ 2.50GHz) GPUs: 4x NVIDIA RTX 2080 Ti RAM: 1.06TiB (out of 1.5 TIB) Walltime: 22.8 days Features: down_sieve: on dual_hash: on store-FP-representation: no
+#21 dim 177 norm 3517 seed 0 AF 1.04894 | 2026-12-19 | Kotaro Matsuoka | Sieving,BKZ
+   NOTES: https://github.com/virtualsecureplatform/BGJ-Sieve-GPU/tree/perf/a100-2gpu-1TB Single-machine run on 2x NVIDIA A100 PCIe 40GB + 1TB RAM with zero runtime disk spill through CSD146. Preprocessed by fplll PotLLL (heuristic, MPFR 256-bit), pruned BKZ-60 (8 loops), and a pnj-BKZ simulator-guided sparse 4-stage 1-tour GPU pump-and-jump BKZ schedule (dual hashing disabled during BKZ): PotLLL: 12m 58s BKZ-60: 5m 07s GPU BKZ-124 (BSD 100, D4F 24, jump 9): 40m 15s GPU BKZ-142 (BSD 116, D4F 26, jump 9): 1h 34m 32s GPU BKZ-152 (BSD 126, D4F 26, jump 9): 5h 12m 42s GPU BKZ-158 (BSD 132, D4F 26, jump 9): 1
+#22 dim 176 norm 3440 seed 0 AF 1.02995 | 2025-01-22 | Xiaohan Zhang, Renjie jin, Zijian Zhou, Shaojing Fu, Longjiang Qu, Cha | Sieving
+   NOTES: Using workout algorithm in GPU-G6K; GPU: 8*tesla_A800; CPU: 1*Intel Xeon Gold 6348 56 cores 2.6GHz; Walltime: 251.126h
+#23 dim 176 norm 3487 seed 0 AF 1.04411 | 2020-10-13 | L. Ducas, M. Stevens, W. van Woerden | Sieving
+   NOTES: GPU-implementation (using tensor cores) of a sieve inside G6K. CPUs: 2x Intel Xeon Gold 6248 CPU (2x20 cores @ 2.50GHz) GPUs: 4x NVIDIA RTX 2080 Ti RAM: approx 0.8TiB (out of 1.5 TIB) Walltime: ~12.5 days Features: down_sieve: on dual_hash: on store-FP-representation: no
+#24 dim 175 norm 3503 seed 0 AF 1.04976 | 2026-12-17 | Kotaro Matsuoka | Sieving,BKZ
+   NOTES: https://github.com/virtualsecureplatform/BGJ-Sieve-GPU (branches perf/h200-2gpu and perf/a100-2gpu-1TB) Two-machine run: preprocessing and sieving through CSD142 on Machine 1 (2x H200 NVL), followed by checkpoint transfer and continuation through CSD145 + dual-hash lifting on Machine 2 (2x A100 40GB + 1TB RAM). Machine 1 (Preprocessing and Sieving CSD 60-142): Preprocessed by fplll LLL, pruned BKZ-60 (8 loops), and progressive 1-tour GPU pump-and-jump BKZ (dual hashing disabled during BKZ): LLL: 18s BKZ-60: 2m 36s GPU BKZ-124 (BSD 100, D4F 24, jump 6): 24m 50s GPU BKZ-134 (BSD 108, D4F 26, jum
+#25 dim 174 norm 3451 seed 0 AF 1.03970 | 2025-01-13 | Xiaohan Zhang, Renjie jin, Zijian Zhou, Shaojing Fu, Longjiang Qu, Cha | Sieving
+   NOTES: Using workout algorithm in GPU-G6K; GPU: 8*tesla_A800; CPU: 1*Intel Xeon Gold 6348 56 cores 2.6GHz; Walltime: 92.52h
+#26 dim 173 norm 3452 seed 0 AF 1.04150 | 2026-12-1 | Ai Nozaki | Sieving,BKZ
+#27 dim 172 norm 3438 seed 8 AF 1.03965 | 2026-10-30 | Qizhen Jia, Keqin Liu | Sieving,BKZ
+   NOTES: CPU: 2 × Intel Xeon Gold 6530 GPU: 5 × NVIDIA GeForce RTX 4090 (48 GB VRAM each) RAM: 512 GB
+#28 dim 171 norm 3390 seed 0 AF 1.02897 | 2025-01-9 | Xiaohan Zhang, Renjie jin, Zijian Zhou, Shaojing Fu, Longjiang Qu, Cha | Sieving
+   NOTES: Using workout algorithm in GPU-G6K Sieving; GPU: 8 * tesla_A800; CPU: 1* Intel Xeon Gold 6348 56 cores 2.6GHz; Walltime:39.1483h
+#29 dim 170 norm 3378 seed 0 AF 1.02858 | 2022-10-3 | Leizhang Wang, Yuntao Wang | Sieving
+#30 dim 170 norm 3438 seed 0 AF 1.04690 | 2020-05-12 | L. Ducas, M. Stevens, W. van Woerden | Sieving
+   NOTES: GPU-implementation (using tensor cores) of a sieve inside G6K. CPUs: 2x Intel(R) Xeon(R) Gold 6248 CPU @ 2.50GHz, 2x20 cores. Gpus: 4x Nvidia RTX 2080 Ti RAM: Peaked at 980 GiB (out of 1.5 Tb) Walltime: ~8 days Features: down_sieve: off dual_hash: off store-FP-representation: no
+#31 dim 169 norm 3415 seed 0 AF 1.04119 | 2024-05-4 | Ziyu Zhao, Jintai Ding, Bo-Yin Yang | Sieving
+   NOTES: algorithm: bgj3-epi8 & lsf-dualhash, machine: dual Intel Xeon Platinum 8479 server with 0.5TB of RAM, no GPU, walltime: 3.43 days, equivalent to 1.05 core years (MSD = 136).
+#32 dim 168 norm 3395 seed 0 AF 1.04055 | 2025-07-13 | Shi Bai, Yuanmi Chen, Yituo He, Zhuo Huang, Juanru Li, Chao Sun, Yu Yu | Sieving
+   NOTES: CPU: 2 * Intel(R) Xeon(R) Platinum 8480+ RAM: 2T GPU: 8 * NVIDIA H800 Walltime: 13.21 hours Max sieving dimension: 138
+#33 dim 167 norm 3361 seed 38 AF 1.03427 | 2026-12-6 | Kotaro Matsuoka | Sieving,BKZ
+   NOTES: I found that the previous submission reported the first vector of the BKZ result, not the shortest one.
+#34 dim 167 norm 3403 seed 38 AF 1.04720 | 2026-11-5 | Kotaro MATSUOKA | Sieving,BKZ
+   NOTES: https://github.com/virtualsecureplatform/BGJ-Sieve-GPU Preprocessed by PotLLL (heuristic, MPFR 256-bit), followed by simulator-guided progressive pump-and-jump BKZ with BGJ sieving. I searched the seed using the simulator which estimated to be better than the current best record after BKZ-144. Total recorded reduction time for the selected seed: 295h 42m 06s (approximately 12 days 8 hours), comprising: - PotLLL preprocessing: 11m 29s. - Progressive BKZ through sieve dimension 143: 159h 02m 36s on one node with four A100 80GB GPUs. - One distributed BKZ-144 tour: 136h 28m across two nodes with 
+#35 dim 167 norm 3405 seed 0 AF 1.04466 | 2025-05-21 | Jianhua Hou, Haodong Jiang, Hong Wang | Sieving
+   NOTES: This vector is obtained by using sieving functions in G6K-GPU. machine:Intel Xeon Platinum 8180 @ 2.50Hz(28 cores/56 threads) with 692GB of RAM GPU:2 x NVIDIA A100 The actual maximum sieving dimension is 128.
+#36 dim 166 norm 3376 seed 0 AF 1.03988 | 2024-05-4 | Ziyu Zhao, Jintai Ding, Bo-Yin Yang | Sieving
+   NOTES: algorithm: bgj3-epi8, machine: dual Intel Xeon Platinum 8479 server with 0.5TB of RAM, no GPU, walltime: 3.14 days, equivalent to 352 core days (MSD = 138).
+#37 dim 166 norm 3385 seed 0 AF 1.04269 | 2023-07-23 | Kenji Kashiwabara | Sieving
+   NOTES: Algorithm based on G&K using multi-process programming. About 8 months on Oakbridge CX (4 Node * 56 Core) at University of Tokyo.
+#38 dim 165 norm 3349 seed 0 AF 1.03568 | 2026-12-12 | Kotaro Matsuoka | Sieving,BKZ
+   NOTES: https://github.com/virtualsecureplatform/BGJ-Sieve-GPU/tree/perf/h200-2gpu Preprocessed by fplll LLL, pruned BKZ-60 (8 loops), and progressive 1-tour GPU pump-and-jump BKZ (dual hashing disabled during BKZ): LLL: 16s BKZ-60: 2m 15s GPU BKZ-124 (BSD 100, D4F 24, jump 6): 21m 29s GPU BKZ-134 (BSD 108, D4F 26, jump 6): 29m 57s GPU BKZ-142 (BSD 116, D4F 26, jump 7): 43m 58s Sieving times (BGJ1/BGJ2, MLD 120): CSD 60-138: 2h 35m 42s CSD 138-139 (resumed from CSD138 pool): 1h 21m 10s CSD 139-140 (resumed from CSD139 pool): 1h 49m 39s Dual-hash lifting (dh_final on CSD140 pool, 1.782B vectors, D4F 25
+#39 dim 165 norm 3370 seed 0 AF 1.04214 | 2024-05-4 | Ziyu Zhao, Jintai Ding, Bo-Yin Yang | Sieving
+   NOTES: algorithm: bgj3-epi8, machine: dual Intel Xeon Platinum 8479 server with 0.5TB of RAM, no GPU, walltime: 1.05 days, equivalent to 117 core days (MSD = 125).
+#40 dim 164 norm 3335 seed 0 AF 1.03532 | 2026-10-6 | Qizhen Jia, Chang Liu, Keqin Liu | Sieving,BKZ
+   NOTES: Platform: 2 x Intel Xeon Gold 6530, 512 GB RAM, and 4 x NVIDIA GeForce RTX 4090.
+#41 dim 164 norm 3346 seed 1 AF 1.03670 | 2026-10-6 | Kotaro Matsuoka | Sieving,BKZ
+   NOTES: https://github.com/virtualsecureplatform/BGJ-Sieve-GPU</br>Preprocessed by PotLLL (heuristic, MPFR 256-bit; runtime not separately recorded)</br>Simulator-guided progressive pump-and-jump BKZ with BGJ sieving</br>Maximum sieve-dimension schedule and summed pump runtimes:</br>60: 5m 37s</br>80: 8m 11s</br>100: 25m 17s</br>112: 48m 46s</br>120: 2h 44m 54s</br>128: 5h 39m 07s</br>138: 23h 17m 12s</br>143: 30h 38m 25s (first pump only; target reached)</br>One complete tour per stage through dimension 138</br>Jump: 9; dimensions-for-free: 26 through dimension 138, then 21 at dimension 143</br>Dual 
+#42 dim 163 norm 3333 seed 0 AF 1.03698 | 2026-03-15 | Renya Hashimoto, Yuntao Wang, Junji Shikata | Sieving,BKZ
+   NOTES: AMD EPYC 7643 x 2, NVIDIA A100 80GB PCIe x 6, Proposed method (Asynchronous Hybrid BKZ) reduction + repeated G6K Pump until the shortest vector is found, max sieving dim 131), wall time 14.84 hours, CPU time 227.47 hours, GPU time 14.81 hours, Peak memory cost 594.92 GiB.
+#43 dim 162 norm 3302 seed 67 AF 1.03162 | 2026-12-21 | Youbin He | Sieving,BKZ
+   NOTES: G6K-GPU-Tensor (BGJ1 + Dual-Hash workout, f=30), ~11.7 hours on 1x NVIDIA RTX PRO 6000 Blackwell (96 GB) + 48 CPU cores, Youbin He at The Hong Kong Polytechnic University
+#44 dim 162 norm 3325 seed 0 AF 1.03751 | 2024-05-4 | Ziyu Zhao, Jintai Ding, Bo-Yin Yang | Sieving
+   NOTES: algorithm: bgj3-epi8 & lsf-dualhash, machine: dual Intel Xeon Gold 8336C server with 0.25TB of RAM, no GPU, walltime: 3.3 days, equivalent to 211 core days (MSD = 136).
+#45 dim 162 norm 3348 seed 0 AF 1.04465 | 2022-10-8 | Kenji Kashiwabara | Sieving
+   NOTES: Algorithm based on G6K using multi-processes. about one month on Oakbridge (4 Node * 56 Code) at the University of Tokyo.
+#46 dim 161 norm 3304 seed 32 AF 1.03512 | 2026-12-20 | Dong Xiaole | Sieving,BKZ
+   NOTES: Colab G4 (RTX PRO 6000 Blackwell sm_120, 96GB VRAM, 48-core EPYC 9B45); ~6.56h total wall time; BKZ-50 prereduction + G6K-GPU-Tensor NOYR=1 BGJ1/3-sieve/dual-hash workout (d_sieve=128, dh_dim=28, dh_vecs=32, dh_d4f=33, PTX mma.sync sm_120)
+#47 dim 161 norm 3344 seed 0 AF 1.04345 | 2024-05-4 | Ziyu Zhao, Jintai Ding, Bo-Yin Yang | Sieving
+   NOTES: algorithm: bgj3-epi8 & lsf-dualhash, machine: dual Intel Xeon Gold 8336C server with 0.25TB of RAM, no GPU, walltime: 4.2 days, equivalent to 266 core days (MSD = 130).
+#48 dim 160 norm 3232 seed 2 AF 1.01350 | 2026-08-21 | Kotaro Matsuoka | Sieving,BKZ
+   NOTES: https://github.com/virtualsecureplatform/BGJ-Sieve-GPU</br>Preprocessed by PotLLL (heuristic, MPFR 256-bit) and pruned BKZ-70 (8 loops)</br>Preprocessing time: 1h 16m 53s</br>Sieving time: 3h 22m 57s</br>Found at CSD142</br>AMD EPYC 7513 x2</br>NVIDIA A100 80GB SXM x4</br>512GB RAM
+#49 dim 160 norm 3288 seed 0 AF 1.03154 | 2022-09-18 | Kenji Kashiwabara | Sieving
+   NOTES: Multi-Process parallelized program based on G6K. 2 months on Oakbridge-CX(4 Node * 56 Core) operated by University of Tokyo.
+#50 dim 159 norm 3296 seed 2 AF 1.03813 | 2026-12-19 | Jingzhou Xu | Sieving,BKZ
+   NOTES: Max Solver: BGJ-Sieve-AMX (https://github.com/zhaoziyu0008/BGJ-Sieve-AMX, AMX-INT8 + AVX-512) Instance: dim=159, seed=2, exact norm=3296.101788 (norm_sq=10864287, 1.038137 GH) Preprocessing: fplll LLL, pruned BKZ-70 (8 loops), progressive pump-and-jump BKZ-134 (1 tour) Sieving: CSD 60-132 in 4h 47m (found at CSD 132, 488.2M vectors, zero disk spill) Hardware: 2 x Intel Xeon Gold 6530 (64 cores / 112 threads, AMX-INT8), 1008 GB RAM

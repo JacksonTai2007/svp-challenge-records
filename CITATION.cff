@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it together with the two upstream papers listed in THIRD_PARTY_NOTICES.md."
+title: "Fifteen SVP Challenge Hall-of-Fame records in six days on Google Colab GPUs: strategy, scripts and data"
+type: software
+authors:
+  - family-names: Tai
+    given-names: Jackson
+    alias: JacksonTai2007
+date-released: 2026-12-25
+version: "1.0.0"
+repository-code: "https://github.com/JacksonTai2007/svp-challenge-records"
+keywords: [lattice, SVP Challenge, sieving, G6K, GPU, Colab]
+license: MIT

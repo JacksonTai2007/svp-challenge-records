@@ -1,0 +1,13 @@
+RECONNECT PLAN 2026-12-22 evening (walls: Node-06 14:51Z/22:51 Beijing, Node-01 14:57Z/22:57 Beijing)
+1. User pastes the one-liner from state/reconnect_cmds_20261221.txt into the new Colab terminal (no leading '!'), posts the SVP_TUNNEL line.
+2. python -X utf8 -c "import cluster.bootstrap_colab_node as b; b.register_tokens(open('tok.txt').read()); b.deploy_node_stack('Node-06')"  (same for Node-01)
+   - A100/L4 (sm_8x): prebuilt sm_80 stack is fine.  G4 / RTX PRO 6000 (sm_120): bash cluster/fable_g4_deploy.sh <node> first.
+   - T4/V100: no sm_80 support -> rebuild with SMS=75/70 (slow) or use the card only for CPU-side prep.
+3. Node-01 (any 80 GB-class card): bash cluster/fable_harvest_launch_v2.sh Node-01   (2 slots: 122@104->124@105 | 127@111->126@109->129@113)
+4. Node-06 (167 GiB RAM card): full-card soft-record attempts at dim 151 (rec 3128, AF 1.010, Matsuoka 12-11) then 153 (3137, AF 1.008):
+   ssh Node-06: mkdir -p /opt/svp_work; for d in 125 132 135 136 141 145; do touch /opt/svp_work/SOLVED_DIM_$d.flag; done
+   tmux new-session -d -s svp_151 "bash -lc 'source /opt/svp_stack/activate.sh && export OMP_NUM_THREADS=1 && exec taskset -c 0-11 python -u /opt/svp_stack/tools/remote_fast_blitz.py --node-id Node-06 --targets 151:3128:130,153:3137:130 --scan-start 530000 --scan-count 5500 --max-seeds-per-dim 40 --top-repeats 1 --skip-final-down-sieve --up-lift-off --final-pump-boost --threads 12 --work-dir /opt/svp_work >> /opt/svp_work/campaign.log 2>&1'"
+   expected ~6 h per attempt (progressive workout + final pump to 130, db capped at N(130)=366M ~135 GB), capture estimated 0.3-0.5 by
+   analogy with the 159 model numbers (f=21-23); NOT measured - the first attempt is the measurement. If only a 40 GB / 83 GiB card:
+   use 151:3128:128 (db N(125)).
+5. Pull-backs before the walls: bash -c 'for n in Node-06 Node-01; do scp ... /opt/svp_work/{a,b}/campaign.log fable_chain.log qi/*.out ...; done' (see state/checkpoints/wall_20261222/)

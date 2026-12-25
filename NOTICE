@@ -1,0 +1,11 @@
+Licensing of this repository
+============================
+
+* MIT (LICENSE): cluster/, docs/, SHOWCASE/, results/ metadata and tools/ EXCEPT the files below.
+* GPL-2.0-or-later (LICENSES/GPL-2.0-or-later.txt): patches/** (modifications of GPL-2.0 G6K code);
+  tools/remote_gpu_solver.py, tools/remote_seed_scout.py, tools/remote_fast_blitz.py, tools/remote_fast_blitz_v4.py
+  (they import and subclass the GPL-licensed g6k Python module); tools/ntl/** (links the GPL-licensed NTL 9.3.0).
+* Data: results/lattices/ (challenge bases from the official generator), results/leaderboard_targets.json and
+  results/hof_top50_notes_* (public Hall-of-Fame data from latticechallenge.org) are reproduced for verification only; no license is claimed.
+
+Upstream attributions: THIRD_PARTY_NOTICES.md. The G6K-GPU-Tensor diffs apply to commit b974e22173ff928633777578e31f9074330ec4e4 of the python3 branch.

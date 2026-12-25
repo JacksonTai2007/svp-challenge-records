@@ -1,0 +1,9 @@
+avx2
+avx512_vnni
+avx512bw
+avx512cd
+avx512dq
+avx512f
+avx512vl
+bmi2
+fma

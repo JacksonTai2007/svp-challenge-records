@@ -1,0 +1,10 @@
+1) 执行方式脆弱：计划让操作者在 ~2.5h 内手工串行 5 个 tmux 会话并靠交互 ssh 等待种子边界；ssh 掉线、重复启动（18 线程挤 12 vCPU）或一臂段错误（历史 3.7%/种子，5 臂约 17%）都会毁掉对照性且无补救。已改为单会话 bench_driver.sh（等边界→停 slot a→串行五臂→失败重试一次→summarize→按生产配置重启 slot a），并提供 PREP_ONLY=1 无副作用预检。
+2) 停机目标选取：`pgrep -f ... | head -n 1` 在 prescan mp.Pool 子进程存在时可能不是父进程；统一改为 `pgrep -o -f`（driver 与 relaunch4，relaunch4 新 md5 aba275bbb217cc57c3eaa32ec7cae8b9）。
+3) 噪声与偏置方向：slot b 当前 129 种子 832288 的重泵（约 23:05–23:40Z）与对照 C 的重泵重叠、而 V2（00:36–01:03Z）多半遇到 slot b 轻载，墙钟比值整体偏乐观。对策：时间基线 T0=min(tot_C, 1675s)；Psflops p50(n>=104) 相差 >20% 的臂不用墙钟下结论，改用 tot_adj=tot−ΣP+ΣP·(p50_arm/p50_C) 或 CPU 独占量（Qi+outside，核组独立、不受 GPU 争用影响）；V1(1.05)、V2(0.94) 的时间门落在噪声内，已改为结构指标为主、墙钟为辅。
+4) 抓捕判据是单颗种子的单次伯努利试验：生产的 108 泵（f=18）同样没找到 2808.29，所以 V3/V4 在 107 泵 miss 不能推出“dim-19 丢 λ1 向量”；任何负面 rollout 决策前必须跑第二颗抓捕种子 734937（best 2822.84 仅在 d=109 出现）。正向的时间结论（V3/V4 裕度 >=2× 噪声）是稳健的。
+5) 事实错误已修正：V3 在 MSD 107 的末泵 DH 在 n=104..106 生效（l=22..20，k=20），仅 n=107 关闭——计划写成“全关/仅 n=104”；dh_dim4free 在 MSD 107 为 25 而非 23；v1 的 dh_dim 行在 L226、v4 在 L240。
+6) daemon 交互：本地 mission_daemon.py 正在运行（--loop 90s），会把 bench_* 目录的 live_status/candidates 当作 Node-01 的求解器状态——真实命中会被审计并提交（期望行为），但 state/daemon_latest.json 在基准期间显示 Node-01x（仅展示）；backup_checkpoint 可能拉取 bench 的 .mat（无害）。monitor_tick 未运行，且其自动拉起条件在基准期间不成立。
+7) 会话寿命：Node-01 boot 06:32:30Z，基准 ~22:46Z 启动、~01:05Z 结束（uptime ≈18.5h），在 22h 线（04:32Z）之前；若因重试延长，仍应在 04:00Z 前结束。
+8) 上传路径：Git Bash 下 `ssh -o BatchMode=yes -F cluster/ssh_config -T Node-01 'cat > ...' < file` 实测可用，上传后必须比对 md5（b711ca43/1cfa1837/ec6935b6/aba275bb/d464bdba）。
+9) 已知答案回放是最强的抓捕验证，但 record_live.json 现为 125→2730、127→2785，在 /opt/svp_work 之内回放不会再登记命中，且 daemon 会扫描；必须放到 /opt/svp_work 之外（如 /opt/svp_bench/replay），作为下一批。
+10) 其余核实为真：所有 flag 存在（argparse L400-451）；SieverParams.dh_dim 存在且无校验；reset_dual_vecs 逻辑与日志（dim126 n=107–109 共 143 次迭代 #Ql=0）一致；RecordWatcher/候选文件/精确不等式 4·n2<(2·rec−1)² 未被任何变体触及；内存 126@109 峰值约 8 GiB（N(109)·370B+基座），远低于 60 GB；CPU 6+6=12 线程；record_live 126=2775、无 SOLVED_DIM_126.flag；Node-06 生产脚本 md5 一致、为 A100-40GB/83GiB。

@@ -1,0 +1,43 @@
+[CHAIN151 2026-12-23T06:34:57Z] Node-01 is now A100-80GB/167GiB: soft-record chain 151 with PRE=118 MSD=132 DH=19
+[CHAIN151 2026-12-23T06:34:57Z] start on Node-01 dim=151 rec=3128 msd=132 pre=118 dh=19 ramlim=148G left=1411min wait_pid=none
+[CHAIN151 2026-12-23T06:34:57Z] attempt=1 preprocessing one seed to MSD 118 (skip=[])
+[CHAIN151 2026-12-23T08:56:00Z] attempt=1 direct pump seed=540483 MSD=132 dh=19 src_md5=da9f57ebd1a8 left=1270min
+[CHAIN151 2026-12-23T15:08:22Z] attempt=1 exited rc=0 after 372min | [DONE #1] d=132 | best=3171.0430 (AF=1.02513, rec=3128) | P_succ(130)=0.9267 S=1.0524 | RSS=126.29GiB b=370.49B/v | dt=2
+[CHAIN151 2026-12-23T15:08:22Z] attempt=2 preprocessing one seed to MSD 118 (skip=[540483])
+[HARVEST 2026-12-23T15:27:13Z] Node-01: user chose harvest over 151 attempt 2; stopping chain (attempt 2 blitz at [DONE #6/13] dim=151 s=540918 (p=1.00032) @ d=104/118 | best=4585.89 ()
+[HARVEST 2026-12-23T15:28:55Z] Node-01: v3 fresh-session launch (harvest old/soft records; solved dims flagged)
+[HARVEST 2026-12-23T15:29:03Z] Node-01 chain stopped at: 97  4   384    33090  1182   1.00     1.435    1.332    0        299960   36533 
+[HARVEST 2026-12-23T15:29:06Z] Node-01a launched: 126:2775:109,129:2818:113 seeds 730000+ cores 0,1,2,6,7,8
+[HARVEST 2026-12-23T15:29:24Z] Node-01b launched: 127:2790:111,130:2812:113,133:2852:116 seeds 830000+ cores 3,4,5,9,10,11
+[HARVEST 2026-12-23T15:29:29Z] blitz processes: 14
+[QI_RELAUNCH 2026-12-23T15:35:55Z] Node-01b relaunched on /opt/svp_stack/g6k-gpu (overlap=1): 133:2852:116,130:2812:113 skip=[830672]
+[QI_RELAUNCH 2026-12-23T15:36:20Z] Node-01b tree check: PYTHONPATH=/opt/svp_stack/g6k-gpu
+[QI_RELAUNCH 2026-12-23T20:22:05Z] Node-01b relaunched on /opt/svp_stack/g6k-gpu (overlap=1): 129:2818:113,135:2893:119,133:2852:116 skip=[830672,830864,833356,833756]
+[QI_RELAUNCH 2026-12-23T20:22:30Z] Node-01b tree check: PYTHONPATH=/opt/svp_stack/g6k-gpu
+[BENCH 2026-12-23T22:51:12Z] prep OK: v1=74a6ed13 v2=39b39870 v4=d3f7e9b4 arms=[c v3 v1 v4 v2] seed=735047 cores=0,1,2,6,7,8
+[BENCH 2026-12-23T22:51:12Z] PREP_ONLY=1: copies built and verified, exiting without touching any slot
+[BENCH 2026-12-23T22:51:26Z] prep OK: v1=74a6ed13 v2=39b39870 v4=d3f7e9b4 arms=[c v3 v1 v4 v2] seed=735047 cores=0,1,2,6,7,8
+[BENCH 2026-12-23T22:51:26Z] Node-01a pid=142074 waiting for seed boundary (17 seeds started so far)
+[BENCH 2026-12-23T23:17:35Z] Node-01a stopped at seed boundary; last: [DONE #8/8] dim=126 s=733383 (p=1.00174) @ d=109/109 | best=2836.06 (rec=2775, AF=1.00124, P_msd=0.036) | dt=451.0s tot=
+[BENCH 2026-12-23T23:17:35Z] arm c attempt 1 start: remote_fast_blitz.py --targets 126:2775:109 | svp_b=alive vram=1244MiB
+[BENCH 2026-12-23T23:44:31Z] arm c attempt 1 exit rc=0 | [DONE #8/8] dim=126 s=735047 (p=1.00134) @ d=109/109 | best=2808.29 (rec=2775, AF=0.99144, P_msd=0.036) | dt=397.4s tot=1614.5s
+[BENCH 2026-12-23T23:44:31Z] arm v3 attempt 1 start: remote_fast_blitz.py --targets 126:2775:107 | svp_b=alive vram=1244MiB
+[BENCH 2026-12-24T00:01:12Z] arm v3 attempt 1 exit rc=0 | [DONE #7/7] dim=126 s=735047 (p=1.00134) @ d=107/107 | best=2905.29 (rec=2775, AF=1.02569, P_msd=0.036) | dt=327.5s tot=998.7s
+[BENCH 2026-12-24T00:01:12Z] arm v1 attempt 1 start: v1_dh16.py --targets 126:2775:109 | svp_b=alive vram=1244MiB
+[BENCH 2026-12-24T00:29:55Z] arm v1 attempt 1 exit rc=0 | [DONE #8/8] dim=126 s=735047 (p=1.00134) @ d=109/109 | best=2875.39 (rec=2775, AF=1.01513, P_msd=0.036) | dt=480.1s tot=1721.8s
+[BENCH 2026-12-24T00:29:55Z] arm v4 attempt 1 start: v4_stack.py --targets 126:2775:107 | svp_b=alive vram=1244MiB
+[BENCH 2026-12-24T00:46:17Z] arm v4 attempt 1 exit rc=0 | [DONE #7/7] dim=126 s=735047 (p=1.00134) @ d=107/107 | best=2808.29 (rec=2775, AF=0.99144, P_msd=0.036) | dt=303.8s tot=980.8s
+[BENCH 2026-12-24T00:46:17Z] arm v2 attempt 1 start: v2_step3.py --targets 126:2775:109 | svp_b=alive vram=430MiB
+[RELAUNCH4 2026-12-24T00:52:07Z] Node-01b pid=220714 waiting for seed boundary
+[BENCH 2026-12-24T01:11:05Z] arm v2 attempt 1 exit rc=0 | [DONE #8/8] dim=126 s=735047 (p=1.00134) @ d=109/109 | best=2808.29 (rec=2775, AF=0.99144, P_msd=0.036) | dt=435.9s tot=1486.0s
+[BENCH 2026-12-24T01:11:25Z] Node-01a relaunched after bench: 126:2775:109,129:2818:113 skip=[730413,730775,731804,732403,732415,732468,732737,733383,733663,734540,734695,734807,734864,734937,734952,735047,735415] running=7
+[BENCH 2026-12-24T01:11:25Z] bench finished; per-arm summaries in /opt/svp_work/bench/summary.txt
+[RELAUNCH4 2026-12-24T01:12:14Z] Node-01a relaunched: 126:2775:107,129:2818:110 cores=0,1,2,6,7,8 ss=730000 extra=[] skip=[730413,730775,731804,732403,732415,732468,732737,733383,733663,734540,734695,734807,734864,734937,734952,735047,735415] md5=0d8997b3abdece0c66fa4520ad3092a7
+[RELAUNCH4 2026-12-24T01:12:34Z] Node-01a running: 7
+[RELAUNCH4 2026-12-24T01:48:50Z] Node-01b relaunched: 129:2818:110,135:2893:116,133:2852:114 cores=3,4,5,9,10,11 ss=830000 extra=[] skip=[830365,830672,830864,832288,833356,833577,833756,834325,834902] md5=0d8997b3abdece0c66fa4520ad3092a7
+[RELAUNCH4 2026-12-24T01:49:10Z] Node-01b running: 7
+[RELAUNCH4 2026-12-24T02:38:27Z] Node-01a pid=302898 waiting for seed boundary
+[RELAUNCH4 2026-12-24T02:51:01Z] Node-01b relaunched: 135:2893:116,133:2852:114 cores=3,4,5,9,10,11 ss=830000 extra=[] skip=[830365,830672,830864,831171,831468,832146,832288,833108,833356,833577,833723,833756,834325,834902] md5=0d8997b3abdece0c66fa4520ad3092a7
+[RELAUNCH4 2026-12-24T02:51:21Z] Node-01b running: 7
+[RELAUNCH4 2026-12-24T02:51:23Z] Node-01a relaunched: 126:2775:107,130:2812:111 cores=0,1,2,6,7,8 ss=730000 extra=[] skip=[730289,730320,730413,730775,731804,732403,732408,732415,732468,732737,733383,733663,734011,734540,734695,734807,734864,734937,734952,735043,735047,735308,735415] md5=0d8997b3abdece0c66fa4520ad3092a7
+[RELAUNCH4 2026-12-24T02:51:43Z] Node-01a running: 7

@@ -1,0 +1,48 @@
+===== /opt/svp_work/bench_c/campaign.log
+[SEED] Node-01x dim=126 seed=735047 GH=2832.54 bkz60=80.9s init_best=4680.40 sched=[76, 82, 88, 94, 100, 104, 108, 109]
+  [PUMP 1/8] d=76/109 dt=   16.7s tot=   97.6s best=4040.86 AF=1.42659 | sumT=   0.0 P=   0.0 Qi=   0.0 B=  0.0 outside=  16.7 | layers>=80=0 its=0 DH-active:none
+  [PUMP 2/8] d=82/109 dt=   24.5s tot=  122.2s best=3842.53 AF=1.35657 | sumT=   2.3 P=   0.8 Qi=   1.2 B=  0.3 outside=  22.2 | layers>=80=5 its=14 DH-active:none
+  [PUMP 3/8] d=88/109 dt=   39.1s tot=  161.4s best=3629.98 AF=1.28153 | sumT=  12.3 P=   4.7 Qi=   6.0 B=  1.3 outside=  26.8 | layers>=80=17 its=49 DH-active:none
+  [PUMP 4/8] d=94/109 dt=   76.9s tot=  238.3s best=3214.34 AF=1.13479 | sumT=  39.6 P=  17.7 Qi=  17.6 B=  3.5 outside=  37.3 | layers>=80=29 its=90 DH-active:n=91..94
+  [PUMP 5/8] d=100/109 dt=  154.3s tot=  392.7s best=3034.21 AF=1.07120 | sumT= 109.9 P=  53.2 Qi=  44.1 B= 10.7 outside=  44.4 | layers>=80=32 its=114 DH-active:n=97..100
+  [PUMP 6/8] d=104/109 dt=  287.0s tot=  679.7s best=2900.74 AF=1.02408 | sumT= 221.1 P= 109.8 Qi=  83.6 B= 24.1 outside=  65.9 | layers>=80=36 its=146 DH-active:n=101..104 | Psflops(n>=104) p50=71 p90=80
+  [PUMP 7/8] d=108/109 dt=  537.3s tot= 1217.0s best=2885.06 AF=1.01854 | sumT= 434.4 P= 217.0 Qi= 152.7 B= 58.2 outside= 102.9 | layers>=80=40 its=176 DH-active:n=105..106 | Psflops(n>=104) p50=88 p90=108
+  [PUMP 8/8] d=109/109 dt=  397.4s tot= 1614.5s best=2808.29 AF=0.99144 | sumT= 292.7 P= 117.6 Qi= 128.0 B= 42.0 outside= 104.7 | layers>=80=30 its=118 DH-active:n=106 | Psflops(n>=104) p50=101 p90=108
+===== /opt/svp_work/bench_v3/campaign.log
+[SEED] Node-01x dim=126 seed=735047 GH=2832.54 bkz60=81.2s init_best=4680.40 sched=[76, 82, 88, 94, 100, 104, 107]
+  [PUMP 1/7] d=76/107 dt=   15.6s tot=   96.9s best=3911.56 AF=1.38094 | sumT=   0.0 P=   0.0 Qi=   0.0 B=  0.0 outside=  15.6 | layers>=80=0 its=0 DH-active:none
+  [PUMP 2/7] d=82/107 dt=   23.0s tot=  119.9s best=3782.44 AF=1.33535 | sumT=   2.2 P=   0.6 Qi=   1.3 B=  0.2 outside=  20.8 | layers>=80=5 its=14 DH-active:none
+  [PUMP 3/7] d=88/107 dt=   36.7s tot=  156.7s best=3597.35 AF=1.27001 | sumT=  11.6 P=   4.2 Qi=   5.9 B=  1.2 outside=  25.1 | layers>=80=17 its=50 DH-active:none
+  [PUMP 4/7] d=94/107 dt=   73.8s tot=  230.5s best=3247.06 AF=1.14634 | sumT=  37.8 P=  15.9 Qi=  17.7 B=  3.5 outside=  36.0 | layers>=80=29 its=91 DH-active:n=91..94
+  [PUMP 5/7] d=100/107 dt=  150.4s tot=  380.9s best=3059.15 AF=1.08000 | sumT= 106.9 P=  50.7 Qi=  44.3 B= 10.2 outside=  43.5 | layers>=80=32 its=115 DH-active:n=97..100
+  [PUMP 6/7] d=104/107 dt=  290.1s tot=  671.1s best=2927.68 AF=1.03359 | sumT= 224.5 P= 114.1 Qi=  83.3 B= 23.5 outside=  65.6 | layers>=80=36 its=147 DH-active:n=101..104 | Psflops(n>=104) p50=67 p90=94
+  [PUMP 7/7] d=107/107 dt=  327.5s tot=  998.7s best=2905.29 AF=1.02569 | sumT= 244.0 P= 113.2 Qi=  99.5 B= 27.4 outside=  83.5 | layers>=80=28 its=108 DH-active:n=104..106 | Psflops(n>=104) p50=64 p90=97
+===== /opt/svp_work/bench_v1/campaign.log
+[SEED] Node-01x dim=126 seed=735047 GH=2832.54 bkz60=80.9s init_best=4680.40 sched=[76, 82, 88, 94, 100, 104, 108, 109]
+  [PUMP 1/8] d=76/109 dt=   16.4s tot=   97.3s best=3921.44 AF=1.38443 | sumT=   0.0 P=   0.0 Qi=   0.0 B=  0.0 outside=  16.4 | layers>=80=0 its=0 DH-active:none
+  [PUMP 2/8] d=82/109 dt=   24.2s tot=  121.6s best=3835.15 AF=1.35396 | sumT=   2.0 P=   0.7 Qi=   1.1 B=  0.2 outside=  22.2 | layers>=80=5 its=14 DH-active:none
+  [PUMP 3/8] d=88/109 dt=   37.7s tot=  159.3s best=3697.77 AF=1.30546 | sumT=  11.8 P=   4.6 Qi=   5.8 B=  1.2 outside=  25.9 | layers>=80=17 its=50 DH-active:none
+  [PUMP 4/8] d=94/109 dt=   74.8s tot=  234.2s best=3275.38 AF=1.15634 | sumT=  38.9 P=  16.8 Qi=  17.6 B=  3.6 outside=  35.9 | layers>=80=29 its=92 DH-active:n=91..94
+  [PUMP 5/8] d=100/109 dt=  149.9s tot=  384.2s best=3049.14 AF=1.07647 | sumT= 106.4 P=  51.1 Qi=  43.3 B= 10.2 outside=  43.5 | layers>=80=32 its=113 DH-active:n=97..100
+  [PUMP 6/8] d=104/109 dt=  297.8s tot=  682.1s best=2946.72 AF=1.04031 | sumT= 232.1 P= 121.1 Qi=  83.3 B= 24.0 outside=  65.7 | layers>=80=36 its=146 DH-active:n=101..104 | Psflops(n>=104) p50=57 p90=78
+  [PUMP 7/8] d=108/109 dt=  559.6s tot= 1241.7s best=2900.74 AF=1.02408 | sumT= 454.9 P= 235.0 Qi= 155.4 B= 58.3 outside= 104.7 | layers>=80=40 its=179 DH-active:n=105..108 | Psflops(n>=104) p50=76 p90=99
+  [PUMP 8/8] d=109/109 dt=  480.1s tot= 1721.8s best=2875.39 AF=1.01513 | sumT= 369.0 P= 183.2 Qi= 137.2 B= 43.1 outside= 111.1 | layers>=80=30 its=119 DH-active:n=106..109 | Psflops(n>=104) p50=58 p90=96
+===== /opt/svp_work/bench_v4/campaign.log
+[SEED] Node-01x dim=126 seed=735047 GH=2832.54 bkz60=80.6s init_best=4680.40 sched=[76, 82, 88, 94, 100, 104, 107]
+  [PUMP 1/7] d=76/107 dt=   15.8s tot=   96.4s best=3945.85 AF=1.39304 | sumT=   0.0 P=   0.0 Qi=   0.0 B=  0.0 outside=  15.8 | layers>=80=0 its=0 DH-active:none
+  [PUMP 2/7] d=82/107 dt=   23.0s tot=  119.4s best=3945.85 AF=1.39304 | sumT=   2.1 P=   0.7 Qi=   1.1 B=  0.2 outside=  20.9 | layers>=80=5 its=14 DH-active:none
+  [PUMP 3/7] d=88/107 dt=   37.1s tot=  156.5s best=3694.24 AF=1.30421 | sumT=  11.5 P=   4.3 Qi=   5.7 B=  1.2 outside=  25.6 | layers>=80=17 its=48 DH-active:none
+  [PUMP 4/7] d=94/107 dt=   73.0s tot=  229.6s best=3308.22 AF=1.16794 | sumT=  37.7 P=  16.5 Qi=  17.0 B=  3.5 outside=  35.3 | layers>=80=29 its=90 DH-active:n=91..94
+  [PUMP 5/7] d=100/107 dt=  155.3s tot=  385.0s best=3001.12 AF=1.05952 | sumT= 111.8 P=  54.6 Qi=  44.7 B= 10.8 outside=  43.5 | layers>=80=32 its=118 DH-active:n=97..100
+  [PUMP 6/7] d=104/107 dt=  292.0s tot=  677.0s best=2808.29 AF=0.99144 | sumT= 226.3 P= 115.8 Qi=  83.0 B= 24.2 outside=  65.7 | layers>=80=36 its=147 DH-active:n=101..104 | Psflops(n>=104) p50=51 p90=69
+  [PUMP 7/7] d=107/107 dt=  303.8s tot=  980.8s best=2808.29 AF=0.99144 | sumT= 221.9 P=  94.1 Qi=  97.3 B= 26.5 outside=  81.9 | layers>=80=28 its=108 DH-active:n=104..107 | Psflops(n>=104) p50=94 p90=98
+===== /opt/svp_work/bench_v2/campaign.log
+[SEED] Node-01x dim=126 seed=735047 GH=2832.54 bkz60=79.4s init_best=4680.40 sched=[76, 82, 88, 94, 100, 104, 106, 109]
+  [PUMP 1/8] d=76/109 dt=   15.5s tot=   94.9s best=3829.38 AF=1.35193 | sumT=   0.0 P=   0.0 Qi=   0.0 B=  0.0 outside=  15.5 | layers>=80=0 its=0 DH-active:none
+  [PUMP 2/8] d=82/109 dt=   23.2s tot=  118.2s best=3814.83 AF=1.34679 | sumT=   2.0 P=   0.6 Qi=   1.1 B=  0.2 outside=  21.2 | layers>=80=5 its=14 DH-active:none
+  [PUMP 3/8] d=88/109 dt=   36.0s tot=  154.2s best=3552.75 AF=1.25426 | sumT=  10.6 P=   3.6 Qi=   5.6 B=  1.2 outside=  25.4 | layers>=80=17 its=49 DH-active:none
+  [PUMP 4/8] d=94/109 dt=   71.7s tot=  226.0s best=3217.65 AF=1.13596 | sumT=  35.9 P=  15.1 Qi=  16.7 B=  3.4 outside=  35.8 | layers>=80=29 its=91 DH-active:n=91..94
+  [PUMP 5/8] d=100/109 dt=  141.8s tot=  367.8s best=2995.67 AF=1.05759 | sumT=  99.0 P=  44.6 Qi=  42.7 B= 10.0 outside=  42.8 | layers>=80=32 its=114 DH-active:n=97..100
+  [PUMP 6/8] d=104/109 dt=  281.4s tot=  649.2s best=2931.57 AF=1.03496 | sumT= 216.9 P= 107.6 Qi=  82.9 B= 23.1 outside=  64.5 | layers>=80=36 its=147 DH-active:n=101..104 | Psflops(n>=104) p50=61 p90=97
+  [PUMP 7/8] d=106/109 dt=  400.7s tot= 1050.0s best=2900.74 AF=1.02408 | sumT= 318.8 P= 167.0 Qi= 110.5 B= 36.6 outside=  81.9 | layers>=80=38 its=160 DH-active:n=103..106 | Psflops(n>=104) p50=64 p90=97
+  [PUMP 8/8] d=109/109 dt=  435.9s tot= 1486.0s best=2808.29 AF=0.99144 | sumT= 327.7 P= 143.5 Qi= 135.7 B= 43.1 outside= 108.2 | layers>=80=30 its=120 DH-active:n=106 | Psflops(n>=104) p50=84 p90=102

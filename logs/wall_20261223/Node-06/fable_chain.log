@@ -1,0 +1,19 @@
+[FULLCARD 2026-12-22T16:08:56Z] Node-06 A100-40GB 83.5GiB: soft-record attempts 151@128 then 153@128 (12 threads, single top pass)
+[FULLCARD 2026-12-22T17:51:15Z] 151 blitz progressive schedule too costly (pump dt x1.47 per +2 dims: 118..128 would be ~16 h); switching to a direct pump at MSD 128 from the d=114/116 checkpoint (~4.5 h). killing blitz at the start of its 118 pump
+[CHAIN151 2026-12-22T17:52:54Z] start on Node-06 dim=151 rec=3128 msd=128 pre=112 dh=23 ramlim=74G left=1240min wait_pid=48009
+[CHAIN151 2026-12-22T20:13:16Z] previous solver 48009 exited
+[CHAIN151 2026-12-22T20:13:16Z] attempt=1 preprocessing one seed to MSD 112 (skip=[530272530272])
+[CHAIN151 2026-12-22T20:19:26Z] v1 skip-list bug (seeds concatenated without separator) -> restarting as v2 (loses ~5 min of preprocessing)
+[CHAIN151 2026-12-22T20:19:58Z] start on Node-06 dim=151 rec=3128 msd=128 pre=112 dh=23 ramlim=74G left=1093min wait_pid=none
+[CHAIN151 2026-12-22T20:19:58Z] attempt=1 preprocessing one seed to MSD 112 (skip=[530272,536908])
+[FULLCARD 2026-12-22T20:20:40Z] 151 attempt 1 (seed 530272, direct pump MSD 128, dh23): best 3258.43 = 1.053 GH after 8469 s vs record 3128 = 1.011 GH -> this 83.5 GiB card (MSD<=129) cannot sieve deep enough for 151; switching Node-06 to the dual-slot harvest
+[HARVEST 2026-12-22T20:21:22Z] Node-06: user directive = harvest old/soft records, stop low-probability runs
+[HARVEST 2026-12-22T20:21:25Z] Node-06a launched: 129:2818:113,130:2812:113,127:2790:111 seeds 520000+ cores 0,1,2,6,7,8
+[HARVEST 2026-12-22T20:21:43Z] Node-06b launched: 134:2876:118,133:2852:116 seeds 620000+ cores 3,4,5,9,10,11
+[HARVEST 2026-12-22T20:21:48Z] blitz processes: 14
+[HARVEST 2026-12-23T09:28:47Z] user wants faster harvest: re-target to the cheapest unclaimed dims: a -> 124@106,126@109 (now); b -> 127@111,130@113 (at the boundary of its 133 top layer)
+[QI_RELAUNCH 2026-12-23T09:29:22Z] Node-06b waiting for seed boundary (START_BLITZ now 6)
+[QI_RELAUNCH 2026-12-23T09:29:25Z] Node-06a relaunched on /opt/svp_stack/g6k-gpu (overlap=1): 124:2743:106,126:2775:109 skip=[520423,520983,521067,521734,521766,521917,521973,522619,523096,523148,523396,523867,524682,525277]
+[QI_RELAUNCH 2026-12-23T09:29:50Z] Node-06a tree check: PYTHONPATH=/opt/svp_stack/g6k-gpu
+[QI_RELAUNCH 2026-12-23T09:39:05Z] Node-06b relaunched on /opt/svp_stack/g6k-gpu (overlap=1): 127:2790:111,130:2812:113 skip=[620009,621795,622277,622779,623194,623980,624344]
+[QI_RELAUNCH 2026-12-23T09:39:30Z] Node-06b tree check: PYTHONPATH=/opt/svp_stack/g6k-gpu

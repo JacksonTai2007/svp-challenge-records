@@ -1,0 +1,1070 @@
+diff --git a/cuda/GPUStreamGeneral.cu b/cuda/GPUStreamGeneral.cu
+index ab361d8..7dfa1e0 100644
+--- a/cuda/GPUStreamGeneral.cu
++++ b/cuda/GPUStreamGeneral.cu
+@@ -382,7 +382,8 @@ __global__
+ void kernel_postprocess( const float* A_yr, const float* B_yr, const float B_len, const indextype* dev_indices, const indextype* dev_nr_results, lentype* len_out) {
+     constexpr int blocks = 128;
+     constexpr int warps_per_block = 1;
+-    constexpr int elmts = VECDIM / WARP_SIZE;
++    // ceil(VECDIM/32): for VECDIM=144 this is 5 chunks, the last one covering lanes 0..15 only
++    constexpr int elmts = (VECDIM + WARP_SIZE - 1) / WARP_SIZE;
+     int wid = threadIdx.x / 32;
+ 
+     indextype nr_results = dev_nr_results[0]; 
+@@ -402,7 +403,7 @@ void kernel_postprocess( const float* A_yr, const float* B_yr, const float B_len
+     if( triple ) {
+         #pragma unroll
+         for( int i = 0; i < elmts; i++ ) {
+-            B_yr_reg[i] = B_yr[WARP_SIZE*i + threadIdx.x%32];
++            B_yr_reg[i] = ( WARP_SIZE*i + int(threadIdx.x%32) < VECDIM ) ? B_yr[WARP_SIZE*i + threadIdx.x%32] : 0.f;
+         }
+     }
+ 
+@@ -415,10 +416,12 @@ void kernel_postprocess( const float* A_yr, const float* B_yr, const float B_len
+             const float* A_yr_ptr_y = A_yr + VECDIM * res.y + threadIdx.x%32;
+             #pragma unroll
+             for( int i = 0; i < elmts; i++ ) {
+-                float yrx = *(A_yr_ptr_x + i * WARP_SIZE);
+-                float yry = *(A_yr_ptr_y + i * WARP_SIZE);
+-                float yr = yrx - yry;
+-                len += yr * yr;
++                if( WARP_SIZE*i + int(threadIdx.x%32) < VECDIM ) {
++                    float yrx = *(A_yr_ptr_x + i * WARP_SIZE);
++                    float yry = *(A_yr_ptr_y + i * WARP_SIZE);
++                    float yr = yrx - yry;
++                    len += yr * yr;
++                }
+             }
+         } else {
+             // triple
+@@ -426,10 +429,12 @@ void kernel_postprocess( const float* A_yr, const float* B_yr, const float B_len
+             const float* A_yr_ptr_y = A_yr + VECDIM * (-res.y) + threadIdx.x%32;
+             #pragma unroll
+             for( int i = 0; i < elmts; i++ ) {
+-                float yrx = *(A_yr_ptr_x + i * WARP_SIZE);
+-                float yry = *(A_yr_ptr_y + i * WARP_SIZE);
+-                float yr = B_len_reg * B_yr_reg[i] - yrx - yry;
+-                len += yr * yr;
++                if( WARP_SIZE*i + int(threadIdx.x%32) < VECDIM ) {
++                    float yrx = *(A_yr_ptr_x + i * WARP_SIZE);
++                    float yry = *(A_yr_ptr_y + i * WARP_SIZE);
++                    float yr = B_len_reg * B_yr_reg[i] - yrx - yry;
++                    len += yr * yr;
++                }
+             }
+         }
+ 
+@@ -501,7 +506,8 @@ __global__
+ void kernel_recompute_len( const float* A_yr, lentype* len_out, const uint32_t bucketsize) {
+     constexpr int blocks = 128;
+     constexpr int warps_per_block = 1;
+-    constexpr int elmts = VECDIM / WARP_SIZE;
++    // ceil(VECDIM/32): for VECDIM=144 this is 5 chunks, the last one covering lanes 0..15 only
++    constexpr int elmts = (VECDIM + WARP_SIZE - 1) / WARP_SIZE;
+     uint32_t wid = threadIdx.x / 32;
+ 
+     uint32_t res = blockIdx.x * warps_per_block + wid;
+@@ -514,8 +520,10 @@ void kernel_recompute_len( const float* A_yr, lentype* len_out, const uint32_t b
+         const float* A_yr_ptr = A_yr + VECDIM * res + threadIdx.x%32;
+         #pragma unroll
+         for(uint32_t i = 0; i < elmts; i++ ) {
+-            float yr = *(A_yr_ptr + i * WARP_SIZE);
+-            len += yr * yr;
++            if( int(WARP_SIZE*i + threadIdx.x%32) < VECDIM ) {
++                float yr = *(A_yr_ptr + i * WARP_SIZE);
++                len += yr * yr;
++            }
+         }
+ 
+         // accumulate len
+@@ -533,7 +541,8 @@ __global__
+ void kernel_check_len( const float* A_yr, lentype* len_in, const int bucketsize) {
+     constexpr int blocks = 128;
+     constexpr int warps_per_block = 1;
+-    constexpr int elmts = VECDIM / WARP_SIZE;
++    // ceil(VECDIM/32): for VECDIM=144 this is 5 chunks, the last one covering lanes 0..15 only
++    constexpr int elmts = (VECDIM + WARP_SIZE - 1) / WARP_SIZE;
+     int wid = threadIdx.x / 32;
+ 
+     int res = blockIdx.x * warps_per_block + wid;
+@@ -546,8 +555,10 @@ void kernel_check_len( const float* A_yr, lentype* len_in, const int bucketsize)
+         const float* A_yr_ptr = A_yr + VECDIM * res + threadIdx.x%32;
+         #pragma unroll
+         for( int i = 0; i < elmts; i++ ) {
+-            float yr = *(A_yr_ptr + i * WARP_SIZE);
+-            len += yr * yr;
++            if( WARP_SIZE*i + int(threadIdx.x%32) < VECDIM ) {
++                float yr = *(A_yr_ptr + i * WARP_SIZE);
++                len += yr * yr;
++            }
+         }
+ 
+         // accumulate len
+@@ -568,7 +579,8 @@ __global__
+ void kernel_recompute_uid( const Xtype* A_x, UidType* uid_out, const UidType* uid_coeffs, const uint32_t bucketsize) {
+     constexpr int blocks = 128;
+     constexpr int warps_per_block = 1;
+-    constexpr int elmts = VECDIM / WARP_SIZE;
++    // ceil(VECDIM/32): for VECDIM=144 this is 5 chunks, the last one covering lanes 0..15 only
++    constexpr int elmts = (VECDIM + WARP_SIZE - 1) / WARP_SIZE;
+     uint32_t wid = threadIdx.x / 32;
+ 
+     uint32_t res = blockIdx.x * warps_per_block + wid;
+@@ -578,7 +590,7 @@ void kernel_recompute_uid( const Xtype* A_x, UidType* uid_out, const UidType* ui
+     
+     UidType reg_coeff[elmts];
+     for( int i = 0; i < elmts; i++ )
+-        reg_coeff[i] = uid_coeffs[WARP_SIZE * i + threadIdx.x%32];
++        reg_coeff[i] = ( WARP_SIZE*i + int(threadIdx.x%32) < VECDIM ) ? uid_coeffs[WARP_SIZE * i + threadIdx.x%32] : UidType(0);
+ 
+ 
+ 
+@@ -587,9 +599,10 @@ void kernel_recompute_uid( const Xtype* A_x, UidType* uid_out, const UidType* ui
+         const Xtype* A_x_ptr = A_x + VECDIM * res + threadIdx.x%32;
+         #pragma unroll
+         for( uint32_t i = 0; i < elmts; i++ ) {
+-            UidType x = UidType(*(A_x_ptr + i * WARP_SIZE));
+-            uid += x * reg_coeff[i];
+-
++            if( int(WARP_SIZE*i + threadIdx.x%32) < VECDIM ) {
++                UidType x = UidType(*(A_x_ptr + i * WARP_SIZE));
++                uid += x * reg_coeff[i];
++            }
+         }
+ 
+         // accumulate uid
+@@ -851,7 +864,7 @@ void kernel_bdgl_bucketing_1block(const half* a, const int32_t n, const uint32_t
+     static_assert(VECDIM>=64);
+     static_assert(MH <= 32);
+     const int blocks = 1;
+-    constexpr int total_h_stacks = VECDIM/32;
++    constexpr int total_h_stacks = (VECDIM+31)/32; // ceil: VECDIM=144 -> 5 stacks of 32 (last one half filled)
+     constexpr int local_h_stacks = total_h_stacks;
+     constexpr int D = local_h_stacks * 32;
+     
+@@ -932,7 +945,7 @@ void kernel_bdgl_bucketing_2block(const half* a, const int32_t n, const uint32_t
+     static_assert(MH <= 32);
+     
+     const int blocks = 2;
+-    constexpr int total_h_stacks = VECDIM/32;
++    constexpr int total_h_stacks = (VECDIM+31)/32; // ceil: VECDIM=144 -> 5 stacks of 32 (last one half filled)
+     constexpr int local_h_stacks = (total_h_stacks+1)/2;
+     constexpr int D = local_h_stacks * 32;
+     const int nn[blocks] = {(n+1)/2, n/2};
+@@ -949,9 +962,15 @@ void kernel_bdgl_bucketing_2block(const half* a, const int32_t n, const uint32_t
+     }
+ 
+     __shared__ half a_shared[vecs][VECDIM];
+-    const int halfs_per_float4 = 8;
+-    static_assert( (vecs*VECDIM)%(WARP_SIZE*halfs_per_float4) == 0 );
+-    const int cache_regs = vecs * VECDIM / WARP_SIZE / halfs_per_float4;
++    constexpr int halfs_per_float4 = 8;
++    // One warp loads vecs*VECDIM halfs as float4 (8 halfs each). For VECDIM=144 that is
++    // 8*144/8 = 144 float4 = 4.5 per lane, so the last cache register is only valid for lanes
++    // tx < total_float4 % WARP_SIZE; its load/store is guarded (the guard folds away whenever
++    // total_float4 is a multiple of WARP_SIZE, i.e. for VECDIM = 64/96/128/160).
++    static_assert( VECDIM % halfs_per_float4 == 0 );
++    constexpr int total_float4 = vecs * VECDIM / halfs_per_float4;
++    constexpr int cache_regs = (total_float4 + WARP_SIZE - 1) / WARP_SIZE;
++    constexpr bool cache_tail = (total_float4 % WARP_SIZE) != 0;
+     
+     float4 reg_cache[cache_regs];
+ 
+@@ -963,7 +982,8 @@ void kernel_bdgl_bucketing_2block(const half* a, const int32_t n, const uint32_t
+     // first global -> reg1
+     #pragma unroll
+     for( int i = 0; i < cache_regs; i++ ) {
+-        reg_cache[i] = *(a_global + i*WARP_SIZE);
++        if( !cache_tail or WARP_SIZE*i + tx < total_float4 )
++            reg_cache[i] = *(a_global + i*WARP_SIZE);
+     }
+     a_global += A_GLOBAL_SHIFT;
+ 
+@@ -977,14 +997,17 @@ void kernel_bdgl_bucketing_2block(const half* a, const int32_t n, const uint32_t
+         // reg1 -> shared
+         #pragma unroll
+         for( int i = 0; i < cache_regs; i++ )
+-            *reinterpret_cast<float4*>(&a_shared[(WARP_SIZE*i+tx)*8/VECDIM][(WARP_SIZE*i+tx)*8%VECDIM]) = reg_cache[i];
++            if( !cache_tail or WARP_SIZE*i + tx < total_float4 )
++                *reinterpret_cast<float4*>(&a_shared[(WARP_SIZE*i+tx)*8/VECDIM][(WARP_SIZE*i+tx)*8%VECDIM]) = reg_cache[i];
+ 
+         __syncthreads(); // theoretically not needed within a single warp
+     
+         if( a_global < a_end ) {
+             // global -> reg1
++            #pragma unroll
+             for( int i = 0; i < cache_regs; i++ ) {
+-                reg_cache[i] = *(a_global + i*WARP_SIZE);
++                if( !cache_tail or WARP_SIZE*i + tx < total_float4 )
++                    reg_cache[i] = *(a_global + i*WARP_SIZE);
+             }
+         }
+ 
+@@ -1216,8 +1239,14 @@ void kernel_bucketing(half* a, half* b, const uint32_t bucketsize, uint32_t* buc
+                     cfrags[i][j].fill( ctype(0.) );
+             }
+       
++            // Software pipeline over the K fragments (16 columns each): iteration r consumes
++            // fragments r and r+1 (frags[0]/frags[1]) and prefetches r+3 and r+4 into frags_cache.
++            // The schedule is periodic only for an even fragment count; for an odd count
++            // (VECDIM=144 -> 9 fragments) the last fragment is handled by the tail step below.
++            constexpr int row_frags = VECDIM/16;
++            constexpr int row_frags_even = (row_frags/B)*B;
+             #pragma unroll
+-            for( int r = 0; r < VECDIM/16; r+=B ) {
++            for( int r = 0; r < row_frags_even; r+=B ) {
+                 
+                 // frags_cache -> shared_frags
+                 #pragma unroll
+@@ -1283,6 +1312,64 @@ void kernel_bucketing(half* a, half* b, const uint32_t bucketsize, uint32_t* buc
+                 __syncthreads();
+             }
+ 
++            // ---- odd fragment count tail (only compiled for VECDIM/16 odd, e.g. VECDIM=144) ----
++            // State here: frags[0] = F[row_frags-1], frags_cache[0] = F'[0], frags_cache[1] = F'[1]
++            // (F' = fragments of the next b block; bid was already advanced at r = row_frags-3).
++            // Consume F[row_frags-1] alone and restore the loop invariant
++            // frags[0] = F'[0], frags_cache[0] = F'[1], frags_cache[1] = F'[2].
++            if constexpr( row_frags_even < row_frags ) {
++                static_assert( row_frags >= 3, "odd tail needs at least 3 fragments" );
++
++                // frags_cache -> shared_frags  (cache[0]=F'[0] -> shared[1], cache[1]=F'[1] -> shared[0])
++                #pragma unroll
++                for( int i = 0; i < B; i++ ) {
++                    #pragma unroll
++                    for( int j = 0; j < h_cache_per_warp; j++ )
++                        shared_afrags[i^1][threadIdx.x + j * threads_per_block] = afrags_cache[i][j].w[0];
++                    #pragma unroll
++                    for( int j = 0; j < w_cache_per_warp; j++ )
++                        shared_bfrags[i^1][threadIdx.x + j * threads_per_block] = bfrags_cache[i][j].w[0];
++                }
++
++                __syncthreads();
++
++                // register shift: cache[0] <- cache[1] (= F'[1])
++                #pragma unroll
++                for( int j = 0; j < h_cache_per_warp; j++ )
++                    afrags_cache[0][j].w[0] = afrags_cache[1][j].w[0];
++                #pragma unroll
++                for( int j = 0; j < w_cache_per_warp; j++ )
++                    bfrags_cache[0][j].w[0] = bfrags_cache[1][j].w[0];
++
++                // G -> cache[1] (= F'[2])
++                #pragma unroll
++                for( int j = 0; j < h_cache_per_warp; j++ )
++                    matrix.loadc_frag(&(afrags_cache[1][j]), aid + 16 * (warps_per_block*j+warpid), 2);
++                if( bid < bid_end ) {
++                    #pragma unroll
++                    for( int j = 0; j < w_cache_per_warp; j++ )
++                        bucket.bloadc_frag(&(bfrags_cache[1][j]), bid + 16 * (warps_per_block*j+warpid), 2);
++                }
++
++                // Compute frags[0] (= F[row_frags-1])
++                #pragma unroll
++                for( int i = 0; i < h_frags_per_warp; i++ ) {
++                    #pragma unroll
++                    for( int j = 0; j < w_frags_per_warp; j++ )
++                        wmma::mma_sync(cfrags[i][j].frag, afrags[0][i].frag, bfrags[0][j].frag, cfrags[i][j].frag);
++                }
++
++                // shared_frags[1] (= F'[0]) -> frags[0]
++                #pragma unroll
++                for( int j = 0; j < h_frags_per_warp; j++ )
++                    afrags[0][j].w[0] = shared_afrags[1][(wx*h_frags_per_warp+j) * WARP_SIZE + laneid];
++                #pragma unroll
++                for( int j = 0; j < w_frags_per_warp; j++ )
++                    bfrags[0][j].w[0] = shared_bfrags[1][(wy*w_frags_per_warp+j) * WARP_SIZE + laneid];
++
++                __syncthreads();
++            }
++
+             // process results
+             #pragma unroll
+             for( int i = 0; i < h_frags_per_warp; i++ ) {
+@@ -1533,8 +1620,11 @@ void kernel_triple_sieve(half* a, const half* len, const half* ips, const uint32
+                     cfrags[i][j].fill( ctype(0.) );
+             }
+       
++            // see kernel_bucketing: even part of the fragment pipeline, odd tail below
++            constexpr int row_frags = mat_type::row_frags;
++            constexpr int row_frags_even = (row_frags/B)*B;
+             #pragma unroll
+-            for( int r = 0; r < matrix.row_frags; r+=B ) {
++            for( int r = 0; r < row_frags_even; r+=B ) {
+                 
+                 // frags_cache -> shared_frags
+                 #pragma unroll
+@@ -1605,6 +1695,64 @@ void kernel_triple_sieve(half* a, const half* len, const half* ips, const uint32
+ 
+                 __syncthreads();
+             }
++
++            // ---- odd fragment count tail (only compiled for VECDIM/16 odd, e.g. VECDIM=144) ----
++            // State here: frags[0] = F[row_frags-1], frags_cache[0] = F'[0], frags_cache[1] = F'[1]
++            // (F' = fragments of the next b block; bid was already advanced at r = row_frags-3).
++            // Consume F[row_frags-1] alone and restore the loop invariant
++            // frags[0] = F'[0], frags_cache[0] = F'[1], frags_cache[1] = F'[2].
++            if constexpr( row_frags_even < row_frags ) {
++                static_assert( row_frags >= 3, "odd tail needs at least 3 fragments" );
++
++                // frags_cache -> shared_frags  (cache[0]=F'[0] -> shared[1], cache[1]=F'[1] -> shared[0])
++                #pragma unroll
++                for( int i = 0; i < B; i++ ) {
++                    #pragma unroll
++                    for( int j = 0; j < h_cache_per_warp; j++ )
++                        shared_afrags[i^1][threadIdx.x + j * threads_per_block] = afrags_cache[i][j].w[0];
++                    #pragma unroll
++                    for( int j = 0; j < w_cache_per_warp; j++ )
++                        shared_bfrags[i^1][threadIdx.x + j * threads_per_block] = bfrags_cache[i][j].w[0];
++                }
++
++                __syncthreads();
++
++                // register shift: cache[0] <- cache[1] (= F'[1])
++                #pragma unroll
++                for( int j = 0; j < h_cache_per_warp; j++ )
++                    afrags_cache[0][j].w[0] = afrags_cache[1][j].w[0];
++                #pragma unroll
++                for( int j = 0; j < w_cache_per_warp; j++ )
++                    bfrags_cache[0][j].w[0] = bfrags_cache[1][j].w[0];
++
++                // G -> cache[1] (= F'[2])
++                #pragma unroll
++                for( int j = 0; j < h_cache_per_warp; j++ )
++                    matrix.loadc_frag(&(afrags_cache[1][j]), aid + 16 * (warps_per_block*j+warpid), 2);
++                if( bid < bid_end ) {
++                    #pragma unroll
++                    for( int j = 0; j < w_cache_per_warp; j++ )
++                        matrix.bloadc_frag(&(bfrags_cache[1][j]), bid + 16 * (warps_per_block*j+warpid), 2);
++                }
++
++                // Compute frags[0] (= F[row_frags-1])
++                #pragma unroll
++                for( int i = 0; i < h_frags_per_warp; i++ ) {
++                    #pragma unroll
++                    for( int j = 0; j < w_frags_per_warp; j++ )
++                        wmma::mma_sync(cfrags[i][j].frag, afrags[0][i].frag, bfrags[0][j].frag, cfrags[i][j].frag);
++                }
++
++                // shared_frags[1] (= F'[0]) -> frags[0]
++                #pragma unroll
++                for( int j = 0; j < h_frags_per_warp; j++ )
++                    afrags[0][j].w[0] = shared_afrags[1][(wx*h_frags_per_warp+j) * WARP_SIZE + laneid];
++                #pragma unroll
++                for( int j = 0; j < w_frags_per_warp; j++ )
++                    bfrags[0][j].w[0] = shared_bfrags[1][(wy*w_frags_per_warp+j) * WARP_SIZE + laneid];
++
++                __syncthreads();
++            }
+                 
+             // load a data 
+             half2 b_len[w_frags_per_warp][2];
+@@ -2270,6 +2418,8 @@ inline void GPUStreamGeneral::reorder( half* dev, size_t nr_vecs ) {
+             kernel_reorder<96><<<blocks, threads, 0, stream>>>( dev, uint32_t(nr_vecs)); break;
+         case 128:
+             kernel_reorder<128><<<blocks, threads, 0, stream>>>( dev, uint32_t(nr_vecs)); break;
++        case 144:
++            kernel_reorder<144><<<blocks, threads, 0, stream>>>( dev, uint32_t(nr_vecs)); break;
+         case 160:
+             kernel_reorder<160><<<blocks, threads, 0, stream>>>( dev, uint32_t(nr_vecs)); break;
+         default:
+@@ -2402,6 +2552,8 @@ void GPUStreamGeneral::B_launch_kernel() {
+                                 kernel_bucketing<96, 1><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             case 128:
+                                 kernel_bucketing<128, 1><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
++                            case 144:
++                                kernel_bucketing<144, 1><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             case 160:
+                                 kernel_bucketing<160, 1><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             default:
+@@ -2418,6 +2570,8 @@ void GPUStreamGeneral::B_launch_kernel() {
+                                 kernel_bucketing<96, 2><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             case 128:
+                                 kernel_bucketing<128, 2><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
++                            case 144:
++                                kernel_bucketing<144, 2><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             case 160:
+                                 kernel_bucketing<160, 2><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             default:
+@@ -2434,6 +2588,8 @@ void GPUStreamGeneral::B_launch_kernel() {
+                                 kernel_bucketing<96, 4><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             case 128:
+                                 kernel_bucketing<128, 4><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
++                            case 144:
++                                kernel_bucketing<144, 4><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             case 160:
+                                 kernel_bucketing<160, 4><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             default:
+@@ -2450,6 +2606,8 @@ void GPUStreamGeneral::B_launch_kernel() {
+                                 kernel_bucketing<96, 8><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             case 128:
+                                 kernel_bucketing<128, 8><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
++                            case 144:
++                                kernel_bucketing<144, 8><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             case 160:
+                                 kernel_bucketing<160, 8><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             default:
+@@ -2466,6 +2624,8 @@ void GPUStreamGeneral::B_launch_kernel() {
+                                 kernel_bucketing<96, 16><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             case 128:
+                                 kernel_bucketing<128, 16><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
++                            case 144:
++                                kernel_bucketing<144, 16><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             case 160:
+                                 kernel_bucketing<160, 16><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_B, uint32_t(nr_buckets), dev_indices, dev_ips ); break;
+                             default:
+@@ -2490,31 +2650,31 @@ void GPUStreamGeneral::B_launch_kernel() {
+ 								case 64: kernel_bdgl_bucketing_1block<64,1><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 96: kernel_bdgl_bucketing_1block<96,1><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 128: kernel_bdgl_bucketing_1block<128,1><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+-								case 160: assert(false); break;
++								case 144: case 160: std::cerr << "B_launch_kernel: bdgl 1-block bucketing supports VECDIM <= 128 only (VECDIM=" << VECDIM << "), use gpu_bucketer=bgj1 or more buckets" << std::endl; assert(false); break;
+ 							} break;
+ 						case 2: switch( VECDIM ) {
+ 								case 64: kernel_bdgl_bucketing_1block<64,2><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 96: kernel_bdgl_bucketing_1block<96,2><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 128: kernel_bdgl_bucketing_1block<128,2><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+-								case 160: assert(false); break;
++								case 144: case 160: std::cerr << "B_launch_kernel: bdgl 1-block bucketing supports VECDIM <= 128 only (VECDIM=" << VECDIM << "), use gpu_bucketer=bgj1 or more buckets" << std::endl; assert(false); break;
+ 							} break;
+                         case 4: switch( VECDIM ) {
+ 								case 64: kernel_bdgl_bucketing_1block<64,4><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 96: kernel_bdgl_bucketing_1block<96,4><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 128: kernel_bdgl_bucketing_1block<128,4><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+-								case 160: assert(false); break;
++								case 144: case 160: std::cerr << "B_launch_kernel: bdgl 1-block bucketing supports VECDIM <= 128 only (VECDIM=" << VECDIM << "), use gpu_bucketer=bgj1 or more buckets" << std::endl; assert(false); break;
+ 							} break;
+                         case 8: switch( VECDIM ) {
+ 								case 64: kernel_bdgl_bucketing_1block<64,8><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 96: kernel_bdgl_bucketing_1block<96,8><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 128: kernel_bdgl_bucketing_1block<128,8><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+-								case 160: assert(false); break;
++								case 144: case 160: std::cerr << "B_launch_kernel: bdgl 1-block bucketing supports VECDIM <= 128 only (VECDIM=" << VECDIM << "), use gpu_bucketer=bgj1 or more buckets" << std::endl; assert(false); break;
+ 							} break;
+                         case 16: switch( VECDIM ) {
+ 								case 64: kernel_bdgl_bucketing_1block<64,16><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 96: kernel_bdgl_bucketing_1block<96,16><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 128: kernel_bdgl_bucketing_1block<128,16><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+-								case 160: assert(false); break;
++								case 144: case 160: std::cerr << "B_launch_kernel: bdgl 1-block bucketing supports VECDIM <= 128 only (VECDIM=" << VECDIM << "), use gpu_bucketer=bgj1 or more buckets" << std::endl; assert(false); break;
+ 							} break;
+ 
+ 					} break;
+@@ -2524,30 +2684,35 @@ void GPUStreamGeneral::B_launch_kernel() {
+ 								case 64: assert(false); break;
+ 								case 96: kernel_bdgl_bucketing_2block<96,1><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 128: kernel_bdgl_bucketing_2block<128,1><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
++								case 144: kernel_bdgl_bucketing_2block<144,1><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 160: kernel_bdgl_bucketing_2block<160,1><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 							} break;
+ 						case 2: switch( VECDIM ) {
+ 								case 64: assert(false); break;
+ 								case 96: kernel_bdgl_bucketing_2block<96,2><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 128: kernel_bdgl_bucketing_2block<128,2><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
++								case 144: kernel_bdgl_bucketing_2block<144,2><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 160: kernel_bdgl_bucketing_2block<160,2><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 							} break;
+                         case 4: switch( VECDIM ) {
+ 								case 64: assert(false); break;
+ 								case 96: kernel_bdgl_bucketing_2block<96,4><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 128: kernel_bdgl_bucketing_2block<128,4><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
++								case 144: kernel_bdgl_bucketing_2block<144,4><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 160: kernel_bdgl_bucketing_2block<160,4><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 							} break;
+                         case 8: switch( VECDIM ) {
+ 								case 64: assert(false); break;
+ 								case 96: kernel_bdgl_bucketing_2block<96,8><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 128: kernel_bdgl_bucketing_2block<128,8><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
++								case 144: kernel_bdgl_bucketing_2block<144,8><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 160: kernel_bdgl_bucketing_2block<160,8><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 							} break;
+                         case 16: switch( VECDIM ) {
+ 								case 64: assert(false); break;
+ 								case 96: kernel_bdgl_bucketing_2block<96,16><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 128: kernel_bdgl_bucketing_2block<128,16><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
++								case 144: kernel_bdgl_bucketing_2block<144,16><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 								case 160: kernel_bdgl_bucketing_2block<160,16><<<blocks, threads>>>(dev_YR_half, (int32_t)n, (uint32_t)nr_vecs, (int)bdgl_local_buckets, bdgl_seed, dev_indices, dev_ips); break;
+ 							} break;
+ 					} break;
+@@ -2748,6 +2913,17 @@ void GPUStreamGeneral::P_launch_kernel( uint32_t dh_bound ) {
+                 else
+                     kernel_postprocess<128,false><<<128, 32, 0, stream>>>( dev_YR_float, nullptr, B_len, dev_indices, dev_nr_results, dev_len_out);
+                 break;
++            case 144:
++                if( triple )
++                    kernel_triple_sieve<144,true><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_len_half, dev_ips, last_bucketsize, dev_nr_results, (int*)dev_indices );
++                else
++                    kernel_triple_sieve<144,false><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_len_half, dev_ips, last_bucketsize, dev_nr_results, (int*)dev_indices );
++                if( benchmark ) CUDA_CHECK( cudaEventRecord(stop[bench_alternation], stream));
++                if( triple )
++                    kernel_postprocess<144,true><<<128, 32, 0, stream>>>( dev_YR_float, dev_B_float + VECDIM * B_id, B_len, dev_indices, dev_nr_results, dev_len_out);
++                else
++                    kernel_postprocess<144,false><<<128, 32, 0, stream>>>( dev_YR_float, nullptr, B_len, dev_indices, dev_nr_results, dev_len_out);
++                break;
+             case 160:  
+                 if( triple )
+                     kernel_triple_sieve<160,true><<<blocks, threads, 0, stream>>>( dev_YR_half, dev_len_half, dev_ips, last_bucketsize, dev_nr_results, (int*)dev_indices );
+@@ -2798,6 +2974,9 @@ void GPUStreamGeneral::P_launch_kernel( uint32_t dh_bound ) {
+                 case 128:
+                     kernel_postprocess<128, false><<<128, 32, 0, stream>>>( dev_YR_float, nullptr, 0., dev_lift_indices, &(dev_nr_results[1]), dev_lift_len_out);
+                     break;
++                case 144:
++                    kernel_postprocess<144, false><<<128, 32, 0, stream>>>( dev_YR_float, nullptr, 0., dev_lift_indices, &(dev_nr_results[1]), dev_lift_len_out);
++                    break;
+                 case 160:
+                     kernel_postprocess<160, false><<<128, 32, 0, stream>>>( dev_YR_float, nullptr, 0., dev_lift_indices, &(dev_nr_results[1]), dev_lift_len_out);
+                     break;
+@@ -2967,6 +3146,9 @@ void GPUStreamGeneral::E_launch_kernel( const size_t extend_left ) {
+          case 128: 
+             kernel_recompute_len<128><<<128, 32, 0, stream>>>( dev_YR_float, dev_len_out, bucketsize );  
+             kernel_recompute_uid<128><<<128, 32, 0, stream>>>( dev_X,  (UidType*)dev_indices, dev_uid_coeffs, bucketsize ); break;
++        case 144:
++            kernel_recompute_len<144><<<128, 32, 0, stream>>>( dev_YR_float, dev_len_out, bucketsize );
++            kernel_recompute_uid<144><<<128, 32, 0, stream>>>( dev_X,  (UidType*)dev_indices, dev_uid_coeffs, bucketsize ); break;
+         case 160: 
+             kernel_recompute_len<160><<<128, 32, 0, stream>>>( dev_YR_float, dev_len_out, bucketsize );  
+             kernel_recompute_uid<160><<<128, 32, 0, stream>>>( dev_X,  (UidType*)dev_indices, dev_uid_coeffs, bucketsize ); break; 
+@@ -3046,6 +3228,9 @@ void GPUStreamGeneral::R_launch_kernel( ) {
+          case 128: 
+             kernel_recompute_len<128><<<128, 32, 0, stream>>>( dev_YR_float, dev_len_out, bucketsize );  
+             kernel_recompute_uid<128><<<128, 32, 0, stream>>>( dev_X,  (UidType*)dev_indices, dev_uid_coeffs, bucketsize ); break;
++        case 144:
++            kernel_recompute_len<144><<<128, 32, 0, stream>>>( dev_YR_float, dev_len_out, bucketsize );
++            kernel_recompute_uid<144><<<128, 32, 0, stream>>>( dev_X,  (UidType*)dev_indices, dev_uid_coeffs, bucketsize ); break;
+         case 160: 
+             kernel_recompute_len<160><<<128, 32, 0, stream>>>( dev_YR_float, dev_len_out, bucketsize );  
+             kernel_recompute_uid<160><<<128, 32, 0, stream>>>( dev_X,  (UidType*)dev_indices, dev_uid_coeffs, bucketsize ); break; 
+diff --git a/cuda/GPUStreamGeneral.h b/cuda/GPUStreamGeneral.h
+index ca72ae7..3edc89d 100644
+--- a/cuda/GPUStreamGeneral.h
++++ b/cuda/GPUStreamGeneral.h
+@@ -71,7 +71,15 @@ struct global_dev_ptrs {
+     float* dev_q_transform;
+ };
+ 
++// Padded vector dimension used by every GPU kernel and buffer.
++// Kernels are instantiated for VECDIM in {32, 64, 96, 128, 144, 160}.
++// 144 (= 9 wmma fragments of 16 columns) serves n = 129..144 so that these sieving
++// dimensions no longer pay for 160-wide inner products (10% less tensor-core work,
++// 10% less H2D/global traffic, 19% smaller mu_R GEMM).
++// NOTE: kernel/gpu_sieve.cpp must use this same function to detect VECDIM changes.
+ inline int n_to_vecdim( const uint32_t n ) {
++    if( n > 128 and n <= 144 )
++        return 144;
+     return ((n+31)/32) * 32;
+ }
+ 
+diff --git a/cuda/test_vecdim144.cpp b/cuda/test_vecdim144.cpp
+new file mode 100644
+index 0000000..e8ba3bd
+--- /dev/null
++++ b/cuda/test_vecdim144.cpp
+@@ -0,0 +1,449 @@
++// test_vecdim144.cpp -- GPU-vs-CPU reference test for the VECDIM=144 kernel instantiation
++// (and regression check for VECDIM=128/160) of G6K-GPU-Tensor's GPUStreamGeneral.
++//
++// What is tested (per sieving dimension n, synthetic Gaussian database, exact CPU reference):
++//   R  : R_send_data/R_launch_kernel/R_receive_data  -> kernel_recompute_len / kernel_recompute_uid
++//   B  : B_init + B_send_data/B_launch_kernel/B_receive_data (bgj1) -> kernel_reorder, kernel_bucketing
++//   P  : P_send_data/P_launch_kernel/P_receive_data (triple=false and triple=true)
++//        -> kernel_triple_sieve<VECDIM,false/true>, kernel_postprocess<VECDIM,false/true>
++//        pair/triple sets are compared with a brute-force CPU search that reproduces the kernel's
++//        (a-block, b-block) index structure, and every reported length is checked against the exact value.
++//
++// Build/run: see test_vecdim144.sh (links against cuda/GPUStreamGeneral.o built by `make -C kernel`).
++// Usage:     ./test_vecdim144 [n1 n2 ...]      default: 128 132 140 144 150 (n > MAX_SIEVING_DIM are skipped)
++// Exit code: number of failed checks (0 = all good).
++
++#include <iostream>
++#include <iomanip>
++#include <vector>
++#include <map>
++#include <set>
++#include <tuple>
++#include <random>
++#include <cmath>
++#include <cstdlib>
++#include <chrono>
++#include <algorithm>
++#include <functional>
++#include <string>
++
++#include "../cuda/GPUStreamGeneral.h"
++
++namespace {
++
++struct TestCtx {
++    size_t n;
++    size_t N;                 // database size (multiple of 128)
++    size_t nr_centers;        // bucket centers for the B test (multiple of 32, <= 256)
++    size_t bsize;             // bucket size for the P test (multiple of 128)
++    size_t multi_bucket;
++    std::vector<Entry> db;
++    std::vector<CompressedEntry> cdb;
++    std::vector<std::vector<float>> mu_R;    // n x n, row-major: yr[r] = sum_k mu_R[r][k] * x[k]
++    std::vector<UidType> uid_coeffs;
++    std::vector<std::vector<double>> yr;     // exact yr per db vector (double)
++    std::vector<double> len;                 // exact |yr|^2
++};
++
++int g_failures = 0;
++
++void check(bool ok, const std::string& what) {
++    if (!ok) {
++        ++g_failures;
++        std::cout << "    FAIL: " << what << std::endl;
++    }
++}
++
++void compute_yr(TestCtx& c) {
++    const size_t n = c.n;
++    c.yr.assign(c.N, std::vector<double>(n, 0.));
++    c.len.assign(c.N, 0.);
++    for (size_t v = 0; v < c.N; ++v) {
++        double l = 0.;
++        for (size_t r = 0; r < n; ++r) {
++            double s = 0.;
++            for (size_t k = 0; k < n; ++k)
++                s += double(c.mu_R[r][k]) * double(c.db[v].x[k]);
++            c.yr[v][r] = s;
++            l += s * s;
++        }
++        c.len[v] = l;
++        c.db[v].len = l;
++        c.cdb[v].len = float(l);
++    }
++}
++
++UidType cpu_uid(const TestCtx& c, size_t v) {
++    UidType u = 0;
++    for (size_t k = 0; k < c.n; ++k)
++        u += UidType(ZT(c.db[v].x[k])) * c.uid_coeffs[k];
++    return u;
++}
++
++double ip(const std::vector<double>& a, const std::vector<double>& b) {
++    double s = 0.;
++    for (size_t k = 0; k < a.size(); ++k) s += a[k] * b[k];
++    return s;
++}
++
++// ------------------------------------------------------------------------------------------
++TestCtx make_ctx(size_t n, unsigned seed) {
++    TestCtx c;
++    c.n = n;
++    c.N = 8192;
++    c.nr_centers = 512;   // 2 b-blocks of 256 in kernel_bucketing -> exercises the cross-block prefetch
++    c.bsize = 4096;       // up to 15 b-blocks per a-block in kernel_triple_sieve
++    c.multi_bucket = 4;
++    c.db.resize(c.N);
++    c.cdb.resize(c.N);
++
++    std::mt19937_64 gen(seed);
++    const float scale = 256.f;
++    std::normal_distribution<double> gauss(0., scale);
++    std::uniform_real_distribution<double> uni(-0.5, 0.5);
++
++    // mu_R: upper triangular, unit-ish diagonal, small off-diagonal part -> |yr|^2 ~ 1
++    const float cdiag = float(1. / (std::sqrt(double(n)) * scale));
++    c.mu_R.assign(n, std::vector<float>(n, 0.f));
++    for (size_t r = 0; r < n; ++r) {
++        c.mu_R[r][r] = cdiag;
++        for (size_t k = r + 1; k < n; ++k)
++            c.mu_R[r][k] = float(0.05 * uni(gen)) * cdiag;
++    }
++    c.uid_coeffs.resize(n);
++    for (size_t k = 0; k < n; ++k) c.uid_coeffs[k] = UidType(gen());
++
++    for (size_t v = 0; v < c.N; ++v) {
++        std::fill(c.db[v].x.begin(), c.db[v].x.end(), ZT(0));
++        for (size_t k = 0; k < n; ++k) c.db[v].x[k] = ZT(std::lround(gauss(gen)));
++        c.db[v].uid = 0;
++        c.cdb[v].i = indextype(v);
++        c.cdb[v].bucket_center_count = 0;
++    }
++    return c;
++}
++
++// Plant triples for the P test: center = db[0]; members are db[256 .. 256+bsize).
++// For 'planted' members b = center - a (+ small noise) with <a, center> > 0.
++// The kernel only compares a-rows in block [128*i, 128*i+128) against b-rows below 256*floor(128*i/256),
++// so the planted a is put at bucket position 2048+p and its partner b at position p (< 2048).
++void plant_triples(TestCtx& c, size_t planted, unsigned seed) {
++    std::mt19937_64 gen(seed);
++    std::uniform_int_distribution<int> noise(-1, 1);
++    const size_t base = 256;
++    const size_t a_pos = 2048;
++    // make sure <a, center> > 0 in the yr domain: flip a if needed (needs yr -> compute on the fly)
++    std::vector<double> yr_c(c.n), yr_a(c.n);
++    auto yr_of = [&](const Entry& e, std::vector<double>& out) {
++        for (size_t r = 0; r < c.n; ++r) {
++            double s = 0.;
++            for (size_t k = 0; k < c.n; ++k) s += double(c.mu_R[r][k]) * double(e.x[k]);
++            out[r] = s;
++        }
++    };
++    yr_of(c.db[0], yr_c);
++    for (size_t p = 0; p < planted; ++p) {
++        Entry& a = c.db[base + a_pos + p];
++        Entry& b = c.db[base + p];
++        yr_of(a, yr_a);
++        if (ip(yr_a, yr_c) < 0.)
++            for (size_t k = 0; k < c.n; ++k) a.x[k] = ZT(-a.x[k]);
++        for (size_t k = 0; k < c.n; ++k)
++            b.x[k] = ZT(c.db[0].x[k] - a.x[k] + ZT(noise(gen)));
++    }
++}
++
++// ------------------------------------------------------------------------------------------
++// R test: recompute len + uid on the GPU for db[0..N)
++void test_recompute(TestCtx& c, GPUStreamGeneral& gpu) {
++    std::cout << "  [R] recompute len/uid for " << c.N << " vectors" << std::endl;
++    // scramble the fields the GPU must restore
++    for (size_t v = 0; v < c.N; ++v) { c.db[v].len = -1.; c.db[v].uid = 12345; }
++    gpu.bind(c.db, c.cdb);
++    const size_t chunk = 2048;
++    for (size_t s = 0; s < c.N; s += chunk) {
++        gpu.R_send_data(s, s + chunk);
++        gpu.R_launch_kernel();
++        gpu.R_receive_data(false);
++    }
++    gpu.R_receive_data(true);
++    gpu.sync();
++
++    size_t bad_len = 0, bad_uid = 0;
++    double max_rel = 0.;
++    for (size_t v = 0; v < c.N; ++v) {
++        double rel = std::fabs(double(c.db[v].len) - c.len[v]) / std::max(1e-12, c.len[v]);
++        max_rel = std::max(max_rel, rel);
++        if (rel > 1e-4) ++bad_len;
++        if (c.db[v].uid != cpu_uid(c, v)) ++bad_uid;
++        c.db[v].len = c.len[v]; // restore exact values for the following tests
++    }
++    std::cout << "      max rel len error = " << std::scientific << std::setprecision(2) << max_rel
++              << std::defaultfloat << ", bad len = " << bad_len << ", bad uid = " << bad_uid << std::endl;
++    check(bad_len == 0, "recompute_len mismatch (coordinates beyond 32*floor(VECDIM/32) dropped?)");
++    check(bad_uid == 0, "recompute_uid mismatch");
++}
++
++// ------------------------------------------------------------------------------------------
++// B test: bgj1 bucketing of all N vectors into nr_centers buckets (centers = db[0..nr_centers))
++struct BucketStore {
++    std::vector<indextype> idx;
++    std::vector<iptype> ips;
++    std::vector<triple_bucket> buckets;
++};
++
++void test_bucketing(TestCtx& c, GPUStreamGeneral& gpu, BucketStore& store) {
++    std::cout << "  [B] bgj1 bucketing: " << c.N << " vectors, " << c.nr_centers
++              << " centers, multi_bucket=" << c.multi_bucket << std::endl;
++    gpu.bind(c.db, c.cdb);
++    std::vector<size_t> centers(c.nr_centers);
++    for (size_t b = 0; b < c.nr_centers; ++b) centers[b] = b;
++    std::vector<double> q; // unused for bgj1
++    gpu.B_init(centers, 1234u, q, -1);
++
++    const size_t max_per_bucket = c.N; // generous
++    store.idx.assign(c.nr_centers * max_per_bucket, 0);
++    store.ips.assign(c.nr_centers * max_per_bucket, __float2half(0.f));
++    store.buckets.assign(c.nr_centers, triple_bucket());
++    for (size_t b = 0; b < c.nr_centers; ++b) {
++        store.buckets[b].indices = store.idx.data() + b * max_per_bucket;
++        store.buckets[b].ips = store.ips.data() + b * max_per_bucket;
++        store.buckets[b].size = 0;
++        store.buckets[b].b_db_index = indextype(b);
++        store.buckets[b].b_local_index = indextype(b);
++        store.buckets[b].b_len = lentype(c.len[b]);
++    }
++    const size_t chunk = 4096;
++    for (size_t s = 0; s < c.N; s += chunk) {
++        gpu.B_send_data(s, s + chunk);
++        gpu.B_launch_kernel();
++        gpu.B_receive_data(store.buckets, max_per_bucket, false);
++    }
++    gpu.B_receive_data(store.buckets, max_per_bucket, true);
++    gpu.sync();
++
++    // CPU reference: normalized ips with every center
++    std::vector<double> cnorm(c.nr_centers);
++    for (size_t b = 0; b < c.nr_centers; ++b) cnorm[b] = std::sqrt(c.len[b]);
++
++    size_t total = 0, bad_choice = 0, bad_ipval = 0, bad_sign = 0;
++    double worst_ratio = 1.;
++    std::vector<double> ips(c.nr_centers);
++    std::map<indextype, std::vector<std::pair<size_t, float>>> chosen; // db index -> (center, gpu ip)
++    for (size_t b = 0; b < c.nr_centers; ++b)
++        for (size_t k = 0; k < store.buckets[b].size; ++k)
++            chosen[store.buckets[b].indices[k]].push_back({b, __half2float(store.buckets[b].ips[k])});
++
++    for (auto& kv : chosen) {
++        const size_t v = kv.first;
++        for (size_t b = 0; b < c.nr_centers; ++b) ips[b] = ip(c.yr[v], c.yr[b]) / cnorm[b];
++        std::vector<double> absips(c.nr_centers);
++        for (size_t b = 0; b < c.nr_centers; ++b) absips[b] = std::fabs(ips[b]);
++        std::vector<double> sorted = absips;
++        std::sort(sorted.begin(), sorted.end(), std::greater<double>());
++        const double mh_th = sorted[c.multi_bucket - 1];
++        for (auto& cb : kv.second) {
++            ++total;
++            const size_t b = cb.first;
++            const double ratio = absips[b] / std::max(1e-9, mh_th);
++            worst_ratio = std::min(worst_ratio, ratio);
++            if (ratio < 0.97) ++bad_choice;
++            if (std::fabs(double(cb.second) - ips[b]) > 0.02) ++bad_ipval;
++            if ((cb.second > 0.f) != (ips[b] > 0.) && std::fabs(ips[b]) > 0.01) ++bad_sign;
++        }
++    }
++    std::cout << "      assignments = " << total << " (expected ~" << (c.N - c.nr_centers) * c.multi_bucket + c.nr_centers * (c.multi_bucket - 1)
++              << "), worst |ip|/|ip_MH| = " << std::fixed << std::setprecision(4) << worst_ratio << std::defaultfloat
++              << ", bad choice = " << bad_choice << ", bad ip value = " << bad_ipval << ", bad sign = " << bad_sign << std::endl;
++    check(total >= (c.N - c.nr_centers) * c.multi_bucket, "bucketing produced too few assignments");
++    check(bad_choice == 0, "bucketing chose a center that is not among the multi_bucket best (fp16 tol 3%)");
++    check(bad_ipval == 0, "bucketing ip value differs from exact ip by > 0.02");
++    check(bad_sign == 0, "bucketing ip sign mismatch");
++}
++
++// ------------------------------------------------------------------------------------------
++// P test: one synthetic bucket (center db[0], members db[256..256+bsize)) with exact ips.
++void test_processing(TestCtx& c, GPUStreamGeneral& gpu, bool triple, double lenbound, bool bench) {
++    std::cout << "  [P] pair" << (triple ? "+triple" : "") << " sieve kernel, bucket of " << c.bsize
++              << " vectors, lenbound = " << std::fixed << std::setprecision(4) << lenbound << std::defaultfloat << std::endl;
++    gpu.bind(c.db, c.cdb);
++    const size_t base = 256;
++    const size_t center = 0;
++    const double cn = std::sqrt(c.len[center]);
++
++    std::vector<indextype> idx(c.bsize);
++    std::vector<iptype> ips(c.bsize);
++    std::vector<double> ipd(c.bsize);
++    std::map<indextype, size_t> pos; // db index -> bucket position
++    for (size_t k = 0; k < c.bsize; ++k) {
++        idx[k] = indextype(base + k);
++        ipd[k] = ip(c.yr[base + k], c.yr[center]) / cn;
++        ips[k] = __float2half(float(ipd[k]));
++        pos[idx[k]] = k;
++    }
++    triple_bucket bucket;
++    bucket.indices = idx.data();
++    bucket.ips = ips.data();
++    bucket.size = uint32_t(c.bsize);
++    bucket.b_db_index = indextype(center);
++    bucket.b_local_index = indextype(center);
++    bucket.b_len = lentype(c.len[center]);
++
++    queues queue;
++    gpu.P_send_data(bucket, float(lenbound), 0.f);
++    gpu.P_launch_kernel(0);
++    gpu.P_receive_data(queue, false);
++    gpu.P_receive_data(queue, true);
++    gpu.sync();
++
++    // ---- CPU reference with the kernel's block structure ----
++    // a in [0,bsize): a_blk = 128*floor(a/128); b in [0, a_blk - a_blk%256)
++    // sign-normalized vectors: a' = sgn(ip_a) * a  (what X_to_Xfloat_negate does; the half ip decides)
++    std::vector<double> sgn(c.bsize);
++    for (size_t k = 0; k < c.bsize; ++k) sgn[k] = (__half2float(ips[k]) > 0.f) ? 1. : -1.;
++    const double eps = 0.02;
++    std::map<std::pair<size_t, size_t>, double> pair_def, pair_loose, tri_def, tri_loose;
++    std::vector<double> diff(c.n);
++    for (size_t a = 0; a < c.bsize; ++a) {
++        const size_t a_blk = (a / 128) * 128;
++        const size_t b_end = a_blk - (a_blk % 256);
++        for (size_t b = 0; b < b_end; ++b) {
++            double lp = 0., lt = 0.;
++            for (size_t k = 0; k < c.n; ++k) {
++                const double ya = sgn[a] * c.yr[base + a][k];
++                const double yb = sgn[b] * c.yr[base + b][k];
++                const double dp = ya - yb;
++                lp += dp * dp;
++                if (triple) { const double dt = c.yr[center][k] - ya - yb; lt += dt * dt; }
++            }
++            if (lp < lenbound * (1. + eps)) { pair_loose[{a, b}] = lp; if (lp < lenbound * (1. - eps)) pair_def[{a, b}] = lp; }
++            if (triple && lt < lenbound * (1. + eps)) { tri_loose[{a, b}] = lt; if (lt < lenbound * (1. - eps)) tri_def[{a, b}] = lt; }
++        }
++    }
++
++    // ---- compare ----
++    size_t gpu_pairs = queue.sieve_pairs.size(), gpu_tris = queue.sieve_triples.size();
++    size_t bad_idx = 0, not_in_loose = 0, bad_len = 0, dup = 0;
++    double max_len_err = 0.;
++    std::set<std::pair<size_t, size_t>> seen_pairs, seen_tris;
++    for (auto& p : queue.sieve_pairs) {
++        auto i1 = pos.find(p.v[0]), i2 = pos.find(p.v[1]);
++        if (i1 == pos.end() || i2 == pos.end()) { ++bad_idx; continue; }
++        size_t a = std::max(i1->second, i2->second), b = std::min(i1->second, i2->second);
++        if (!seen_pairs.insert({a, b}).second) ++dup;
++        auto it = pair_loose.find({a, b});
++        if (it == pair_loose.end()) { ++not_in_loose; continue; }
++        // sign convention: p.sign==1 <=> a' - b' (same original sign), 0 <=> a' + b'
++        const bool same = (sgn[a] == sgn[b]);
++        if ((p.sign != 0) != same) ++bad_idx;
++        const double err = std::fabs(double(p.len) - it->second) / std::max(1e-9, it->second);
++        max_len_err = std::max(max_len_err, err);
++        if (err > 1e-3) ++bad_len;
++    }
++    for (auto& t : queue.sieve_triples) {
++        if (t.v[0] != indextype(center)) { ++bad_idx; continue; }
++        auto i1 = pos.find(t.v[1]), i2 = pos.find(t.v[2]);
++        if (i1 == pos.end() || i2 == pos.end()) { ++bad_idx; continue; }
++        size_t a = std::max(i1->second, i2->second), b = std::min(i1->second, i2->second);
++        if (!seen_tris.insert({a, b}).second) ++dup;
++        auto it = tri_loose.find({a, b});
++        if (it == tri_loose.end()) { ++not_in_loose; continue; }
++        const double err = std::fabs(double(t.len) - it->second) / std::max(1e-9, it->second);
++        max_len_err = std::max(max_len_err, err);
++        if (err > 1e-3) ++bad_len;
++    }
++    size_t missing = 0;
++    for (auto& kv : pair_def) if (!seen_pairs.count(kv.first)) ++missing;
++    for (auto& kv : tri_def) if (!seen_tris.count(kv.first)) ++missing;
++
++    std::cout << "      gpu pairs = " << gpu_pairs << " (cpu definite " << pair_def.size() << ", loose " << pair_loose.size() << ")";
++    if (triple) std::cout << ", gpu triples = " << gpu_tris << " (cpu definite " << tri_def.size() << ", loose " << tri_loose.size() << ")";
++    std::cout << std::endl;
++    std::cout << "      missing definite = " << missing << ", not in loose set (garbage) = " << not_in_loose
++              << ", bad index/sign = " << bad_idx << ", duplicates = " << dup
++              << ", max rel len error = " << std::scientific << std::setprecision(2) << max_len_err << std::defaultfloat << std::endl;
++    check(missing == 0, "GPU missed candidates that are clearly below lenbound");
++    check(not_in_loose == 0, "GPU reported garbage candidates (not below lenbound*(1+eps))");
++    check(bad_idx == 0, "GPU reported invalid indices / wrong sign encoding");
++    check(dup == 0, "GPU reported duplicate candidates");
++    check(bad_len == 0, "postprocess length differs from exact length by > 1e-3 (dropped coordinates?)");
++    if (triple) check(gpu_tris > 0 && tri_def.size() > 0, "no triples found although triples were planted");
++    check(pair_def.size() > 0, "CPU reference found no pairs; lenbound too small for this n");
++
++    if (bench) {
++        const int reps = 20;
++        gpu.sync();
++        auto t0 = std::chrono::steady_clock::now();
++        for (int r = 0; r < reps; ++r) {
++            queues q;
++            gpu.P_send_data(bucket, float(lenbound), 0.f);
++            gpu.P_launch_kernel(0);
++            gpu.P_receive_data(q, false);
++            gpu.P_receive_data(q, true);
++        }
++        gpu.sync();
++        double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / reps;
++        std::cout << "      P pipeline (send+kernel+receive, incl. host memcpy) = " << std::fixed << std::setprecision(3)
++                  << ms << " ms/bucket" << std::defaultfloat << std::endl;
++    }
++}
++
++int run_dim(size_t n, bool bench) {
++    const int fail_before = g_failures;
++    const int vecdim = n_to_vecdim(uint32_t(n));
++    std::cout << "=== n = " << n << "  (VECDIM = " << vecdim << ", MAX_SIEVING_DIM = " << MAX_SIEVING_DIM << ") ===" << std::endl;
++    if (n > MAX_SIEVING_DIM) { std::cout << "  skipped: n > MAX_SIEVING_DIM" << std::endl; return 0; }
++
++    TestCtx c = make_ctx(n, unsigned(1000 + n));
++    plant_triples(c, 24, unsigned(77 + n));
++    compute_yr(c);
++
++    // lenbound so that random pairs pass with prob ~5e-5 (<a,b> ~ N(0,1/n), |a-b|^2 = 2-2<a,b>)
++    const double lenbound = 2. - 2. * 3.9 / std::sqrt(double(n));
++
++    const int device = 0;
++    const size_t max_nr_buckets = 1024;
++    global_dev_ptrs ptrs_pair, ptrs_tri;
++    GPUStreamGeneral* gpu_pair = new GPUStreamGeneral(device, n, "bgj1", false, c.multi_bucket, max_nr_buckets, true, c.db, c.cdb, 0);
++    gpu_pair->malloc(ptrs_pair);
++    GPUStreamGeneral* gpu_tri = new GPUStreamGeneral(device, n, "bgj1", true, c.multi_bucket, max_nr_buckets, true, c.db, c.cdb, 0);
++    gpu_tri->malloc(ptrs_tri);
++    for (GPUStreamGeneral* g : {gpu_pair, gpu_tri}) {
++        g->bind(c.db, c.cdb);
++        g->global_init(c.mu_R, c.uid_coeffs);
++    }
++
++    test_recompute(c, *gpu_pair);
++    BucketStore store;
++    test_bucketing(c, *gpu_pair, store);
++    // B_init on the triple stream too (its dev_B_float is needed by kernel_postprocess<..,true>)
++    {
++        std::vector<size_t> centers(c.nr_centers);
++        for (size_t b = 0; b < c.nr_centers; ++b) centers[b] = b;
++        std::vector<double> q;
++        gpu_tri->B_init(centers, 1234u, q, -1);
++    }
++    test_processing(c, *gpu_pair, false, lenbound, bench);
++    test_processing(c, *gpu_tri, true, lenbound, bench);
++
++    for (GPUStreamGeneral* g : {gpu_pair, gpu_tri}) { g->bind(c.db, c.cdb); g->free(); delete g; }
++    const int f = g_failures - fail_before;
++    std::cout << "  => n = " << n << ": " << (f == 0 ? "PASS" : "FAIL") << " (" << f << " failed checks)" << std::endl;
++    return f;
++}
++
++} // namespace
++
++int main(int argc, char** argv) {
++    std::vector<size_t> dims;
++    bool bench = false;
++    for (int i = 1; i < argc; ++i) {
++        std::string a = argv[i];
++        if (a == "--bench") bench = true;
++        else dims.push_back(size_t(std::atoi(argv[i])));
++    }
++    if (dims.empty()) dims = {128, 132, 140, 144, 150};
++    for (size_t n : dims) run_dim(n, bench);
++    std::cout << "TOTAL failed checks: " << g_failures << std::endl;
++    return g_failures;
++}
+diff --git a/cuda/test_vecdim144.sh b/cuda/test_vecdim144.sh
+new file mode 100644
+index 0000000..20b3625
+--- /dev/null
++++ b/cuda/test_vecdim144.sh
+@@ -0,0 +1,28 @@
++#!/bin/bash
++# Build and run the VECDIM=144 GPU-vs-CPU reference test.
++# Run from the g6k-gpu/cuda directory AFTER `make -C ../kernel` (needs ../cuda/GPUStreamGeneral.o
++# compiled with the same EXTRAFLAGS, because Entry's layout depends on MAX_SIEVING_DIM/NOYR).
++#
++#   cd /path/to/g6k-gpu/cuda && ./test_vecdim144.sh            # default dims 128 132 140 144 150
++#   cd /path/to/g6k-gpu/cuda && ./test_vecdim144.sh --bench 128 132 150
++set -euo pipefail
++cd "$(dirname "$0")"
++
++if [ ! -f ../Makefile.local ]; then echo "../Makefile.local missing (run ../rebuild.sh --onlyconf)"; exit 2; fi
++if [ ! -f GPUStreamGeneral.o ]; then echo "GPUStreamGeneral.o missing (run: make -C ../kernel)"; exit 2; fi
++
++EXTRAFLAGS=$(grep '^EXTRAFLAGS=' ../Makefile.local | cut -d= -f2-)
++CUDA_PATH=$(grep '^CUDA_PATH=' ../Makefile.local | cut -d= -f2-)
++NVCC=$(grep '^NVCC=' ../Makefile.local | cut -d= -f2-)
++: "${CUDA_PATH:=/usr/local/cuda}"
++: "${NVCC:=$CUDA_PATH/bin/nvcc}"
++SM=${SM:-80}
++
++echo "EXTRAFLAGS = $EXTRAFLAGS"
++"$NVCC" -ccbin g++ -std=c++17 -O3 -include cstdint \
++    -Xcompiler -fPIC -Xcompiler -O3 -Xcompiler -march=native -Xcompiler -pthread \
++    $EXTRAFLAGS -I../parallel-hashmap -I"$CUDA_PATH/include" \
++    -gencode arch=compute_${SM},code=sm_${SM} -lineinfo \
++    test_vecdim144.cpp GPUStreamGeneral.o -L"$CUDA_PATH/lib64" -lcudart -lcublas -lcurand -o test_vecdim144
++
++./test_vecdim144 "$@"
+diff --git a/kernel/gpu_sieve.cpp b/kernel/gpu_sieve.cpp
+index 86d60ca..56b426f 100644
+--- a/kernel/gpu_sieve.cpp
++++ b/kernel/gpu_sieve.cpp
+@@ -669,7 +669,9 @@ void Siever::gpu_insert_queue( const size_t threads, std::vector<queues> &t_queu
+ // ------------------------------ GPU management ------------------------ //
+ void Siever::gpu_general_smartInit() {
+    
+-    int new_VECDIM = ((n+31)/32)*32;
++    // must be the same mapping as GPUStreamGeneral (constructor uses n_to_vecdim),
++    // otherwise a VECDIM change (e.g. 144 -> 160 at n = 145) would not re-allocate the streams
++    int new_VECDIM = n_to_vecdim(n);
+     const auto threads = params.threads;
+     const auto devices = params.gpus;
+     const auto dh_vecs = params.dh_vecs;
+@@ -956,7 +958,7 @@ void Siever::gpu_sieve() {
+                 mx = std::max( mx, size_t(buckets[i].size) );
+                 avg += buckets[i].size;
+                 avgsquared += buckets[i].size * buckets[i].size;
+-                total_flops += double(buckets[i].size) * double(buckets[i].size) * ((n+31)/32)*32;
++                total_flops += double(buckets[i].size) * double(buckets[i].size) * n_to_vecdim(n); // true kernel width (144 for n=129..144)
+             }
+             avg /= buckets.size();
+             avgsquared /= buckets.size();

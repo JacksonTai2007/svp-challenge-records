@@ -1,0 +1,50 @@
+[CHAIN2 2026-12-21T15:12:32Z] start on Node-06 threads=12 wall=2026-12-22T14:51:55Z ramlim=148G basis_md5=a0f8d81e4f36 MemTotal=167.1GiB
+[CHAIN2 2026-12-21T15:12:32Z] stage1 124:6:24 on a0f8d81e4f36 left=1419min est=45min
+[CHAIN2 2026-12-21T15:31:46Z] stage1 done -> relay159_before_stage1_pnj124j6d24.mat new_basis_md5=694eed393fde [BKZ_EXP 15:31:45Z after b=124 j=6 d4f=24 (BSD 100) dt=1151s] b1=3309.1 p_r43={128: 0.0148, 130: 0.0448, 132: 0.1353, 134: 0.3652, 136: 0.7453} head=3309 3264 3255 3220 3187 3152 3131 3103 3039 3042 3
+[CHAIN2 2026-12-21T15:31:46Z] attempt=1 MSD=132 dh27 plain repeats=2 left=1400min src_md5=694eed393fde
+[FABLE 2026-12-21T16:50:18Z] pool_best.mat <- Node-01 stage BSD108 basis 99813d3bd5e3 (p132 0.1525); pick_best will compare at next attempt start
+[CHAIN3 2026-12-21T21:51:38Z] start on Node-06 threads=12 wall=2026-12-22T14:51:55Z ramlim=148G basis_md5=694eed393fde MemTotal=167.1GiB
+[CHAIN3 2026-12-21T21:51:38Z] takeover armed: waiting for solver pid 16301 to exit, then stopping chain v2 pid 11284
+[CHAIN3 2026-12-22T00:21:59Z] start on Node-06 threads=12 wall=2026-12-22T14:51:55Z ramlim=148G basis_md5=694eed393fde MemTotal=167.1GiB
+[CHAIN3 2026-12-22T00:21:59Z] takeover armed: waiting for solver pid 16301 to exit, then stopping chain v2 pid 11284
+[LOWDIM 2026-12-22T00:27:26Z] Node-06 mode=now solver=16301: user tactic = harvest low dims first
+[LOWDIM 2026-12-22T00:27:43Z] launching Node-06a 132:2865:113,138:2915:117,143:2965:120 seeds 500000+ | Node-06b 134:2876:114,137:2897:116,146:2999:122 seeds 600000+ (dual process, 6 threads each, max 6 seeds/dim, top-repeats 2, boost)
+[LOWDIM 2026-12-22T00:28:08Z] slots up: 15 blitz processes
+[HARVEST 2026-12-22T05:20:41Z] Node-06: user directive = harvest old/soft records, stop low-probability runs
+[HARVEST 2026-12-22T05:20:44Z] Node-06a launched: 129:2818:110,127:2790:108,130:2812:111 seeds 510000+ cores 0,1,2,6,7,8
+[HARVEST 2026-12-22T05:20:59Z] Node-06b: waiter armed (svp_waitb) for the 134 s601803 boundary, then 134:2876:114,126:2775:107,133:2852:113
+[HARVEST 2026-12-22T05:21:04Z] blitz processes: 9
+[HARVEST 2026-12-22T05:56:03Z] Node-06b legacy waiter svp_waitb removed; qi relaunch (boundary mode) armed instead
+[QI_RELAUNCH 2026-12-22T05:56:03Z] Node-06b waiting for seed boundary (START_BLITZ now 4)
+[QI_RELAUNCH 2026-12-22T05:58:12Z] Node-06b qi relaunch waiter DISARMED: KAT-A overlap run 1 returned 2723.58 > 2670.6 (pass=false); rerunning overlap here + legacy on Node-01 before any switch
+[QI_SWITCH 2026-12-22T06:23:19Z] KAT passed: deterministic probe dim110 seed1 f=12 -> 2670.5204 in overlap mode (462 s under harvest load) and legacy mode on Node-01 (190 s); user ordered immediate switch -> arming boundary relaunch for slots a,b on the qi tree
+[QI_RELAUNCH 2026-12-22T06:23:19Z] Node-06a waiting for seed boundary (START_BLITZ now 4)
+[QI_RELAUNCH 2026-12-22T06:23:19Z] Node-06b waiting for seed boundary (START_BLITZ now 4)
+[QI_RELAUNCH 2026-12-22T06:24:53Z] Node-06a relaunched on /mnt/local-scratch/svp_stack/g6k-gpu-qi (overlap=1): 129:2818:110,127:2790:108,130:2812:111 skip=[500479,500824,501387,510216,514523]
+[QI_RELAUNCH 2026-12-22T06:25:18Z] Node-06a tree check: PYTHONPATH=/mnt/local-scratch/svp_stack/g6k-gpu-qi
+[QI_ROLLBACK 2026-12-22T06:50:40Z] overlap is ~2x slower per iteration at n=92-104 (T/it +100-150%, #replaced -25%, GPU util 11%): CPU-bound in the dual-slot layout. Rolling back: slot a now, slot b at its boundary (134 s605194 still legacy, at 2913)
+[QI_RELAUNCH 2026-12-22T06:50:40Z] Node-06b waiting for seed boundary (START_BLITZ now 4)
+[QI_RELAUNCH 2026-12-22T06:50:43Z] Node-06a relaunched on /opt/svp_stack/g6k-gpu (overlap=1): 129:2818:110,127:2790:108,130:2812:111 skip=[500479,500824,501387,510070,510216,514523]
+[QI_RELAUNCH 2026-12-22T06:51:08Z] Node-06a tree check: PYTHONPATH=/opt/svp_stack/g6k-gpu
+[HARVEST 2026-12-22T07:14:12Z] single top pass (TOP_REPEATS=1) for both slots at their next seed boundary; slot b also switches to its new list there
+[QI_RELAUNCH 2026-12-22T07:14:12Z] Node-06a waiting for seed boundary (START_BLITZ now 7)
+[QI_RELAUNCH 2026-12-22T07:14:12Z] Node-06b waiting for seed boundary (START_BLITZ now 4)
+[QI_RELAUNCH 2026-12-22T07:27:26Z] Node-06b relaunched on /opt/svp_stack/g6k-gpu (overlap=1): 134:2876:114,126:2775:107,133:2852:113 skip=[600198,601803,602056,605194,605344]
+[QI_RELAUNCH 2026-12-22T07:27:51Z] Node-06b tree check: PYTHONPATH=/opt/svp_stack/g6k-gpu
+[QI_RELAUNCH 2026-12-22T07:46:17Z] Node-06a relaunched on /opt/svp_stack/g6k-gpu (overlap=1): 129:2818:110,127:2790:108,130:2812:111 skip=[500479,500824,501387,510070,510216,511345,512583,514523]
+[QI_RELAUNCH 2026-12-22T07:46:42Z] Node-06a tree check: PYTHONPATH=/opt/svp_stack/g6k-gpu
+[HARVEST 2026-12-22T10:43:19Z] MSD re-tune: Node-06a -> 129@114,130@115 (now; current 129 seed had ~20% capture), Node-06b -> 134@117,133@116 (boundary)
+[QI_RELAUNCH 2026-12-22T10:43:19Z] Node-06b waiting for seed boundary (START_BLITZ now 8)
+[QI_RELAUNCH 2026-12-22T10:43:22Z] Node-06a relaunched on /opt/svp_stack/g6k-gpu (overlap=1): 129:2818:114,130:2812:115 skip=[500479,500824,501387,510070,510216,510337,511345,511680,512583,512908,513256,513269,514523]
+[QI_RELAUNCH 2026-12-22T10:43:47Z] Node-06a tree check: PYTHONPATH=/opt/svp_stack/g6k-gpu
+[HARVEST 2026-12-22T10:45:44Z] Node-06b: boundary waiter missed the 134 s611041 start (count already included it); switching now at d=88 (7 min lost) rather than wasting a 2 h seed at 15% capture
+[QI_RELAUNCH 2026-12-22T10:45:47Z] Node-06b relaunched on /opt/svp_stack/g6k-gpu (overlap=1): 134:2876:117,133:2852:116 skip=[600198,601803,602056,605194,605344,610839,611041,614977]
+[QI_RELAUNCH 2026-12-22T10:46:12Z] Node-06b tree check: PYTHONPATH=/opt/svp_stack/g6k-gpu
+[HARVEST 2026-12-22T11:43:28Z] probes: 122 s711868 f=12 -> 2888.0 (shallow 2884.5: no shorter vector exists at f=12 depth); 127 s815366 f=13 probe INVALID (3845.6, sieve stalled: N(114)=36.6M vs probe db_limit 40M). Hedge depth: Node-06a -> 129@113,130@113 at boundary; Node-06b keeps 134@117,133@116
+[QI_RELAUNCH 2026-12-22T11:43:28Z] Node-06a waiting for seed boundary (START_BLITZ now 14)
+[HARVEST 2026-12-22T11:51:06Z] maximize records before the wall: Node-06b -> 124@106,126@109 now (134@117 seed at 2985 dropped, 0.8%/h); Node-06a -> 122@104,124@106 at the boundary of its current 129 seed (2878.9 at d=110)
+[QI_RELAUNCH 2026-12-22T11:51:06Z] Node-06a waiting for seed boundary (START_BLITZ now 14)
+[QI_RELAUNCH 2026-12-22T11:51:09Z] Node-06b relaunched on /opt/svp_stack/g6k-gpu (overlap=1): 124:2743:106,126:2775:109 skip=[600198,601803,602056,605194,605344,610337,610839,611041,614977]
+[QI_RELAUNCH 2026-12-22T11:51:34Z] Node-06b tree check: PYTHONPATH=/opt/svp_stack/g6k-gpu
+[QI_RELAUNCH 2026-12-22T12:13:41Z] Node-06a relaunched on /opt/svp_stack/g6k-gpu (overlap=1): 122:2704:104,124:2743:106 skip=[500479,500824,501387,510070,510216,510337,510361,511345,511680,511776,512583,512908,513256,513269,514523]
+[QI_RELAUNCH 2026-12-22T12:14:06Z] Node-06a tree check: PYTHONPATH=/opt/svp_stack/g6k-gpu
